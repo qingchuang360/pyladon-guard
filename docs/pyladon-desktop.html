@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-palette="rose">
+<head>
+<meta charset="UTF-8">
+<title>Pyladon</title>
+<!-- 直接引用 Octop Design System v3 的官方样式文件，不做二次改写 -->
+<link rel="stylesheet" href="./octop-theme/theme-vars.css">
+<link rel="stylesheet" href="./octop-theme/layout.css">
+<style>
+/* ============================================================
+   Pyladon 只在 Octop 的 token 之上补少量应用级布局。
+   所有颜色 / 圆角 / 字号一律取 --fn-* 变量，不写字面量。
+   ============================================================ */
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+
+body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--fn-text-primary);
+  background: var(--fn-bg-layout);
+}
+
+/* antd 桌面端基准：fontSize 14 / controlHeight 32 / borderRadius 10 */
+:root {
+  --p-control-h: 32px;
+  --p-radius: 10px;
+  --p-sidebar-w: var(--fn-sidebar-width);   /* 240px，官方值 */
+  --p-header-h: var(--fn-header-height);    /* 56px，官方值 */
+}
+
+/* ── 标题栏（Windows 自绘） ─────────────────────────── */
+.chrome {
+  height: 36px; flex: 0 0 36px;
+  display: flex; align-items: center; gap: 8px;
+  padding-left: 14px;
+  background: var(--fn-header-bg);
+  border-bottom: 1px solid var(--fn-sidebar-border);
+  -webkit-app-region: drag; user-select: none;
+}
+.chrome .logo {
+  width: 18px; height: 18px; border-radius: var(--fn-radius-sm);
+  background: var(--fn-color-brand); color: #fff;
+  display: grid; place-items: center;
+  font-size: 10px; font-weight: 700; letter-spacing: -.3px;
+}
+.chrome .name { font-size: 13px; font-weight: 600; color: var(--fn-text-primary); }
+.chrome .beta {
+  height: 15px; padding: 0 5px; border-radius: 4px;
+  background: var(--fn-color-brand); color: #fff;
+  font-size: 9px; font-weight: 600; line-height: 15px; letter-spacing: .04em;
+}
+.chrome .ver {
+  height: 16px; padding: 0 6px; border-radius: 4px;
+  background: var(--fn-bg-tertiary); color: var(--fn-text-tertiary);
+  font-size: 10px; line-height: 16px; font-family: var(--fn-font-mono);
+}
+.chrome .grow { flex: 1; }
+.chrome .note { font-size: 11px; color: var(--fn-text-tertiary); }
+.chrome .state {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 20px; padding: 0 8px; border-radius: var(--fn-radius-full);
+  background: var(--fn-success-bg); color: var(--fn-color-success);
+  font-size: 11px; font-weight: 500;
+}
+.chrome .state i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.chrome .meta { font-size: 11px; color: var(--fn-text-tertiary); font-family: var(--fn-font-mono); }
+.wctl { display: flex; -webkit-app-region: no-drag; margin-left: 6px; }
+.wctl b { width: 44px; height: 36px; display: grid; place-items: center; cursor: default; color: var(--fn-text-secondary); }
+.wctl b:hover { background: var(--fn-bg-hover); }
+.wctl b.x:hover { background: #E81123; color: #fff; }
+.wctl svg { width: 10px; height: 10px; stroke: currentColor; stroke-width: 1.1; fill: none; }
+
+/* ── 骨架 ─────────────────────────────────────────── */
+.shell { flex: 1; display: flex; min-height: 0; }
+
+/* 侧栏：官方 --fn-sidebar-width / --fn-sidebar-bg / --fn-sidebar-border */
+.sider {
+  width: var(--p-sidebar-w); flex: 0 0 var(--p-sidebar-w);
+  background: var(--fn-sidebar-bg);
+  border-right: 1px solid var(--fn-sidebar-border);
+  display: flex; flex-direction: column;
+  padding: 8px; overflow-y: auto;
+}
+.menu-group {
+  padding: 14px 12px 4px;
+  font-size: 12px; color: var(--fn-sidebar-group-text);
+  letter-spacing: .01em;
+}
+.menu-item {
+  display: flex; align-items: center; gap: 10px;
+  height: 36px; padding: 0 12px; margin-bottom: 2px;
+  border-radius: var(--p-radius);
+  font-size: 14px; color: var(--fn-text-primary);
+  cursor: pointer; user-select: none;
+  transition: background var(--fn-transition-fast, .15s ease), color .15s ease;
+}
+.menu-item:hover { background: var(--fn-sidebar-item-hover); }
+.menu-item.on {
+  background: var(--fn-sidebar-item-active-bg);
+  color: var(--fn-sidebar-item-active-text);
+  font-weight: 500;
+}
+.menu-item svg { width: 16px; height: 16px; flex: 0 0 16px; stroke-width: 1.8; color: var(--fn-text-tertiary); }
+.menu-item.on svg { color: var(--fn-sidebar-item-active-text); }
+.menu-item .cnt {
+  margin-left: auto; font-size: 12px; color: var(--fn-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+.menu-item.on .cnt { color: var(--fn-sidebar-item-active-text); }
+.menu-item .new {
+  margin-left: auto; height: 15px; padding: 0 5px; border-radius: 4px;
+  background: var(--fn-color-brand); color: #fff;
+  font-size: 9px; font-weight: 600; line-height: 15px;
+}
+.sider-foot {
+  margin-top: auto; padding: 10px 12px 4px;
+  border-top: 1px solid var(--fn-border-secondary);
+  font-size: 11px; color: var(--fn-text-tertiary); line-height: 1.9;
+}
+.sider-foot b { font-weight: 400; font-family: var(--fn-font-mono); color: var(--fn-text-secondary); }
+
+/* ── 主体 ─────────────────────────────────────────── */
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+
+/* 页面头：56px，与官方 header-height 一致 */
+.page-header-app {
+  height: var(--p-header-h); flex: 0 0 var(--p-header-h);
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 24px;
+  background: var(--fn-header-bg);
+  border-bottom: 1px solid var(--fn-sidebar-border);
+}
+.ph-title { font-size: 16px; font-weight: 600; color: var(--fn-text-primary); }
+.ph-sub { font-size: 12px; color: var(--fn-text-tertiary); }
+.page-header-app .grow { flex: 1; }
+.ph-meta { text-align: right; font-size: 11px; color: var(--fn-text-tertiary); line-height: 1.8; font-family: var(--fn-font-mono); }
+
+.scroll { flex: 1; overflow-y: auto; padding: 20px 24px 32px; min-height: 0; }
+.screen { display: none; }
+.screen.on { display: block; }
+.inner { max-width: 1180px; }
+
+/* ── 卡片：--fn-radius-lg / --fn-border-primary / --fn-shadow-xs ── */
+.card {
+  background: var(--fn-bg-container);
+  border: 1px solid var(--fn-border-primary);
+  border-radius: var(--fn-radius-lg);
+  box-shadow: var(--fn-shadow-xs);
+}
+.card-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px; border-bottom: 1px solid var(--fn-border-secondary);
+}
+.card-title { font-size: 15px; font-weight: 600; }
+.card-sub { font-size: 12px; color: var(--fn-text-tertiary); }
+.card-head .grow { flex: 1; }
+.card-body { padding: 10px 16px 14px; }
+
+/* ── 指标卡 ─────────────────────────────────────── */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 12px; }
+.stat {
+  background: var(--fn-bg-container);
+  border: 1px solid var(--fn-border-primary);
+  border-radius: var(--fn-radius-lg);
+  box-shadow: var(--fn-shadow-xs);
+  padding: 13px 16px;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.stat:hover { border-color: var(--fn-border-strong); box-shadow: var(--fn-shadow-sm); }
+.stat-l { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--fn-text-tertiary); }
+.stat-l .d { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.stat-v {
+  margin-top: 2px; font-size: 26px; font-weight: 600; line-height: 1.2;
+  letter-spacing: -.01em; font-variant-numeric: tabular-nums;
+  color: var(--fn-text-primary);
+}
+.stat-f { margin-top: 2px; font-size: 12px; color: var(--fn-text-tertiary); }
+.c-ok { color: var(--fn-color-success); }
+.c-warn { color: var(--fn-color-warning); }
+.c-risk { color: var(--fn-color-danger); }
+.c-mute { color: var(--fn-text-quaternary); }
+
+.grid2 { display: grid; grid-template-columns: 320px minmax(0,1fr); gap: 12px; align-items: start; }
+
+/* ── 描述列表 ───────────────────────────────────── */
+.dl { display: grid; grid-template-columns: auto 1fr; gap: 0 16px; margin: 0; }
+.dl dt, .dl dd { margin: 0; padding: 8px 0; border-bottom: 1px solid var(--fn-border-secondary); font-size: 13px; }
+.dl dt { color: var(--fn-text-tertiary); padding-right: 16px; }
+.dl dd {
+  text-align: right; color: var(--fn-text-primary);
+  font-family: var(--fn-font-mono); font-size: 12px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.dl dt:last-of-type, .dl dd:last-of-type { border-bottom: none; }
+
+/* ── 表格 ───────────────────────────────────────── */
+.tbl { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.tbl th {
+  text-align: left; padding: 7px 10px;
+  font-size: 12px; font-weight: 500; color: var(--fn-text-tertiary);
+  background: var(--fn-bg-secondary); border-bottom: 1px solid var(--fn-border-primary);
+  white-space: nowrap;
+}
+.tbl th:first-child, .tbl td:first-child { padding-left: 0; }
+.tbl th:last-child, .tbl td:last-child { padding-right: 0; }
+.tbl td {
+  padding: 7px 10px; font-size: 13px; color: var(--fn-text-secondary);
+  border-bottom: 1px solid var(--fn-border-secondary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tbl tbody tr:last-child td { border-bottom: none; }
+.tbl tbody tr:hover td { background: var(--fn-bg-secondary); }
+.tbl td.k { color: var(--fn-text-primary); }
+.tbl.conn th { background: transparent; }
+.right { text-align: right; }
+.mono { font-family: var(--fn-font-mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* ── 标签：官方 radius-sm 5 + 语义浅底 ───────────── */
+.tag {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 7px;
+  border-radius: var(--fn-radius-sm); font-size: 12px; line-height: 1;
+  border: 1px solid transparent; white-space: nowrap;
+}
+.t-ok { background: var(--fn-success-bg); border-color: var(--fn-success-border); color: var(--fn-color-success); }
+.t-warn { background: var(--fn-bg-warning-light); border-color: var(--fn-color-warning-border); color: var(--fn-color-warning-text); }
+.t-risk { background: var(--fn-color-error-bg); border-color: var(--fn-color-error-border); color: var(--fn-color-danger); }
+.t-mute { background: var(--fn-bg-tertiary); border-color: var(--fn-border-primary); color: var(--fn-text-tertiary); }
+.t-brand { background: var(--fn-color-brand-light); border-color: var(--fn-color-brand-border); color: var(--fn-color-brand); }
+
+/* ── 分数区 ─────────────────────────────────────── */
+.score {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 28px; align-items: center;
+  background: var(--fn-bg-container); border: 1px solid var(--fn-border-primary);
+  border-radius: var(--fn-radius-lg); box-shadow: var(--fn-shadow-xs);
+  padding: 18px 20px; margin-bottom: 12px;
+}
+.score-n { font-size: 36px; font-weight: 600; line-height: 1.15; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.score-u { font-size: 13px; color: var(--fn-text-quaternary); margin-left: 2px; }
+.score-c { min-width: 0; max-width: 440px; }
+.score-s { font-size: 12px; color: var(--fn-text-tertiary); margin-bottom: 10px; }
+.score-s b { color: var(--fn-text-primary); font-weight: 600; }
+.bar { position: relative; height: 6px; border-radius: 3px; background: var(--fn-bg-tertiary); }
+.bar i {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 3px;
+  background: var(--fn-color-warning); transition: width .5s cubic-bezier(.2,.7,.3,1);
+}
+.bar b {
+  position: absolute; top: -3px; left: 0; width: 2px; height: 12px; border-radius: 1px;
+  background: var(--fn-color-warning-text); transition: left .5s cubic-bezier(.2,.7,.3,1);
+}
+.marks { position: relative; height: 14px; margin-top: 5px; font-size: 11px; color: var(--fn-text-tertiary); }
+.marks span { position: absolute; transform: translateX(-50%); }
+.marks span:first-child { transform: none; }
+.marks span:last-child { transform: translateX(-100%); }
+
+/* ── 按钮：controlHeight 32 / radius 10 ─────────── */
+.btn {
+  height: var(--p-control-h); padding: 0 15px;
+  border-radius: var(--p-radius);
+  border: 1px solid var(--fn-border-primary);
+  background: var(--fn-bg-container); color: var(--fn-text-primary);
+  font: inherit; font-size: 14px;
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  transition: all .15s ease;
+}
+.btn:hover { color: var(--fn-color-brand); border-color: var(--fn-color-brand); }
+.btn:active { color: var(--fn-color-brand-hover); border-color: var(--fn-color-brand-hover); }
+.btn.pri {
+  background: var(--fn-color-brand); border-color: var(--fn-color-brand);
+  color: var(--fn-color-on-brand);
+  box-shadow: var(--fn-shadow-brand);
+}
+.btn.pri:hover { background: var(--fn-color-brand-hover); border-color: var(--fn-color-brand-hover); color: #fff; }
+.btn:focus-visible { outline: 2px solid var(--fn-color-brand); outline-offset: 1px; }
+
+/* ── 优先级 ─────────────────────────────────────── */
+.pr-i {
+  display: grid; grid-template-columns: 20px 1fr auto; gap: 10px;
+  padding: 11px 0; border-bottom: 1px solid var(--fn-border-secondary);
+}
+.pr-i:last-child { border-bottom: none; padding-bottom: 0; }
+.pr-i:first-child { padding-top: 2px; }
+.pr-n {
+  width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 11px; background: var(--fn-bg-tertiary); color: var(--fn-text-tertiary);
+  margin-top: 1px; font-variant-numeric: tabular-nums;
+}
+.pr-i.hi .pr-n { background: var(--fn-color-brand-light); color: var(--fn-color-brand); }
+.pr-t { font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+.pr-d { font-size: 13px; color: var(--fn-text-secondary); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pr-a { font-size: 12px; color: var(--fn-text-tertiary); margin-top: 2px; }
+.pr-w { font-family: var(--fn-font-mono); font-size: 11px; color: var(--fn-text-quaternary); font-weight: 400; }
+.sec { margin-top: 12px; }
+.man { font-size: 12px; color: var(--fn-text-tertiary); line-height: 1.95; }
+.man b { color: var(--fn-text-secondary); font-weight: 500; }
+</style>
+</head>
+<body>
+
+<div class="chrome">
+  <div class="logo">P</div>
+  <div class="name">Pyladon</div>
+  <div class="beta">BETA</div>
+  <div class="ver">v0.5.0</div>
+  <div class="grow"></div>
+  <div class="note">本地流量守卫 · 数据不出本机</div>
+  <div class="state"><i></i>TUN 已接管</div>
+  <div class="meta">198.18.0.1</div>
+  <div class="wctl">
+    <b><svg viewBox="0 0 10 10"><path d="M2 5h6"/></svg></b>
+    <b><svg viewBox="0 0 10 10"><rect x="2.5" y="2.5" width="5" height="5" rx=".5"/></svg></b>
+    <b class="x"><svg viewBox="0 0 10 10"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5"/></svg></b>
+  </div>
+</div>
+
+<div class="shell">
+  <aside class="sider">
+    <div class="menu-group">监测</div>
+    <div class="menu-item on" data-s="overview">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor">
+        <rect x="3" y="3" width="6" height="6" rx="1.6"/><rect x="11" y="3" width="6" height="6" rx="1.6"/>
+        <rect x="3" y="11" width="6" height="6" rx="1.6"/><rect x="11" y="11" width="6" height="6" rx="1.6"/>
+      </svg>概览
+    </div>
+    <div class="menu-item" data-s="logs">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor">
+        <path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h8"/>
+      </svg>日志<span class="cnt">281</span>
+    </div>
+    <div class="menu-item" data-s="processes">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor">
+        <rect x="2.5" y="4.5" width="15" height="9" rx="1.6"/><path d="M7 16.5h6"/>
+      </svg>进程明细<span class="cnt">21</span>
+    </div>
+
+    <div class="menu-group">控制</div>
+    <div class="menu-item" data-s="selfcheck">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor">
+        <path d="M10 2.8l5.6 2.1v5c0 3.3-2.3 5.6-5.6 6.9-3.3-1.3-5.6-3.6-5.6-6.9v-5L10 2.8z"/>
+        <path d="M7.6 10l1.7 1.7 3.1-3.1"/>
+      </svg>环境自检<span class="new">NEW</span>
+    </div>
+    <div class="menu-item" data-s="freeze">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor">
+        <circle cx="10" cy="10" r="7"/><path d="M10 6v4.4l2.6 1.6"/>
+      </svg>冻结管理
+    </div>
+
+    <div class="menu-group">管理</div>
+    <div class="menu-item" data-s="settings">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor">
+        <circle cx="10" cy="10" r="2.4"/>
+        <path d="M10 3v2.2M10 14.8V17M3 10h2.2M14.8 10H17M5.1 5.1l1.6 1.6M13.3 13.3l1.6 1.6M14.9 5.1l-1.6 1.6M6.7 13.3l-1.6 1.6"/>
+      </svg>设置
+    </div>
+
+    <div class="sider-foot">
+      构建 <b>3d0e69c</b><br>面板调用 <b>19</b>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="page-header-app">
+      <div class="ph-title" id="ph-title">概览</div>
+      <div class="ph-sub" id="ph-sub">DNS 未跟随 TUN，域名解析可能经物理网卡发出</div>
+      <div class="grow"></div>
+      <div class="ph-meta">上次自检 3 分钟前<br>扫描间隔 1.0s</div>
+    </div>
+
+    <div class="scroll">
+      <!-- 概览 -->
+      <section class="screen on" id="s-overview">
+        <div class="inner">
+          <div class="stats">
+            <div class="stat">
+              <div class="stat-l c-ok"><span class="d"></span>放行</div>
+              <div class="stat-v">281</div>
+              <div class="stat-f">合规连接</div>
+            </div>
+            <div class="stat">
+              <div class="stat-l c-warn"><span class="d"></span>警告</div>
+              <div class="stat-v c-mute">0</div>
+              <div class="stat-f">看见但未拦截</div>
+            </div>
+            <div class="stat">
+              <div class="stat-l c-risk"><span class="d"></span>拦截</div>
+              <div class="stat-v c-mute">0</div>
+              <div class="stat-f">已断开连接</div>
+            </div>
+            <div class="stat">
+              <div class="stat-l c-warn"><span class="d"></span>冻结</div>
+              <div class="stat-v c-warn">1</div>
+              <div class="stat-f">当前阻断中</div>
+            </div>
+          </div>
+
+          <div class="grid2">
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">出口与代理</span>
+                <span class="grow"></span>
+                <span class="card-sub mono">09:27</span>
+              </div>
+              <div class="card-body" style="padding-top:8px">
+                <dl class="dl">
+                  <dt>模式</dt><dd>TUN</dd>
+                  <dt>出口 IP</dt><dd>198.18.0.1</dd>
+                  <dt>系统代理</dt><dd>关闭</dd>
+                  <dt>DNS</dt><dd style="color:var(--fn-color-warning-text)">210.22.70.3</dd>
+                  <dt>监控范围</dt><dd>全部进程</dd>
+                  <dt>最近拦截</dt><dd>无</dd>
+                </dl>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">最近连接</span>
+                <span class="grow"></span>
+                <span class="card-sub" id="lc">281 条 · 每 1s 扫描</span>
+              </div>
+              <div class="card-body" style="padding-top:8px">
+                <table class="tbl conn">
+                  <colgroup><col style="width:76px"><col style="width:14px"><col style="width:146px"><col></colgroup>
+                  <thead><tr><th>时间</th><th></th><th>进程</th><th>远端</th></tr></thead>
+                  <tbody id="stream"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 自检 -->
+      <section class="screen" id="s-selfcheck">
+        <div class="inner">
+          <div class="score">
+            <div>
+              <div><span class="score-n">27</span><span class="score-u">/100</span></div>
+              <div style="margin-top:6px"><span class="tag t-warn">中等风险</span></div>
+            </div>
+            <div class="score-c">
+              <div class="score-s">实测得分 <b>27</b>，未测项不计入分母</div>
+              <div class="bar"><i id="bar"></i><b id="mk"></b></div>
+              <div class="marks">
+                <span style="left:0">0</span><span style="left:19%">19</span>
+                <span style="left:44%">44</span><span style="left:69%">69</span>
+                <span style="left:100%">100</span>
+              </div>
+            </div>
+            <div>
+              <button class="btn pri">
+                <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M16 10a6 6 0 1 1-1.8-4.3M16 3.5V7h-3.5"/>
+                </svg>立即自检
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">处置优先级</span>
+              <span class="grow"></span>
+              <span class="card-sub">按权重与等级排序</span>
+            </div>
+            <div class="card-body" style="padding-top:4px">
+              <div class="pr-i hi">
+                <div class="pr-n">1</div>
+                <div>
+                  <div class="pr-t">Claude 配置<span class="pr-w">w8</span></div>
+                  <div class="pr-d">base_url 为 https://api.deepseek.com/anthropic</div>
+                  <div class="pr-a">确认该地址可信。只读检查，未读取 token。</div>
+                </div>
+                <div><span class="tag t-risk">风险</span></div>
+              </div>
+              <div class="pr-i">
+                <div class="pr-n">2</div>
+                <div>
+                  <div class="pr-t">DNS 归属<span class="pr-w">w7</span></div>
+                  <div class="pr-d">TUN 生效，但 DNS 仍配置在物理网卡 210.22.70.3 / 223.5.5.5</div>
+                  <div class="pr-a">在代理客户端里开启 TUN 的 DNS 接管。</div>
+                </div>
+                <div><span class="tag t-warn">注意</span></div>
+              </div>
+              <div class="pr-i">
+                <div class="pr-n">3</div>
+                <div>
+                  <div class="pr-t">hosts 条目<span class="pr-w">w6</span></div>
+                  <div class="pr-d">3 条自定义记录，均为 Docker 相关，非劫持</div>
+                  <div class="pr-a">无需处理，除非这些条目不是你添加的。</div>
+                </div>
+                <div><span class="tag t-warn">注意</span></div>
+              </div>
+              <div class="pr-i">
+                <div class="pr-n">4</div>
+                <div>
+                  <div class="pr-t">运行权限<span class="pr-w">w3</span></div>
+                  <div class="pr-d">非管理员运行，只能检测，不能断开连接</div>
+                  <div class="pr-a">需要强制拦截时以管理员身份启动。</div>
+                </div>
+                <div><span class="tag t-warn">注意</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card sec">
+            <div class="card-head"><span class="card-title">L1 · 网络出口与 IP</span>
+              <span class="grow"></span><span class="card-sub">2 项需处理</span></div>
+            <div class="card-body" style="padding-top:8px">
+              <table class="tbl">
+                <colgroup><col style="width:76px"><col style="width:150px"><col><col style="width:220px"><col style="width:42px"></colgroup>
+                <thead><tr><th>结论</th><th>检查项</th><th>详情</th><th>建议</th><th class="right">权重</th></tr></thead>
+                <tbody>
+                  <tr><td><span class="tag t-ok">正常</span></td><td class="k">系统代理配置</td><td>TUN，出口 198.18.0.1</td><td>—</td><td class="mono right">8</td></tr>
+                  <tr><td><span class="tag t-warn">注意</span></td><td class="k">DNS 归属</td><td>DNS 在物理网卡，未跟随 TUN</td><td>开启 TUN 的 DNS 接管</td><td class="mono right">7</td></tr>
+                  <tr><td><span class="tag t-warn">注意</span></td><td class="k">hosts 条目</td><td>3 条自定义记录</td><td>如非本人配置请清理</td><td class="mono right">6</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card sec">
+            <div class="card-head"><span class="card-title">L2 · 环境指纹</span>
+              <span class="grow"></span><span class="card-sub">1 项未测</span></div>
+            <div class="card-body" style="padding-top:8px">
+              <table class="tbl">
+                <colgroup><col style="width:76px"><col style="width:150px"><col><col style="width:220px"><col style="width:42px"></colgroup>
+                <thead><tr><th>结论</th><th>检查项</th><th>详情</th><th>建议</th><th class="right">权重</th></tr></thead>
+                <tbody>
+                  <tr><td><span class="tag t-mute">未测</span></td><td class="k">系统时钟</td><td>取不到服务器时间</td><td>—</td><td class="mono right">6</td></tr>
+                  <tr><td><span class="tag t-ok">正常</span></td><td class="k">系统时区</td><td>China Standard Time</td><td>—</td><td class="mono right">5</td></tr>
+                  <tr><td><span class="tag t-ok">正常</span></td><td class="k">时区与偏移</td><td>UTC+8，一致</td><td>—</td><td class="mono right">4</td></tr>
+                  <tr><td><span class="tag t-ok">正常</span></td><td class="k">语言与 locale</td><td>zh-CN</td><td>—</td><td class="mono right">4</td></tr>
+                  <tr><td><span class="tag t-ok">正常</span></td><td class="k">自动化特征</td><td>未见虚拟化或自动化标记</td><td>—</td><td class="mono right">4</td></tr>
+                  <tr><td><span class="tag t-ok">正常</span></td><td class="k">硬件资源</td><td>24 核 / 15.7 GB</td><td>—</td><td class="mono right">1</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card sec">
+            <div class="card-head"><span class="card-title">L3 · 客户端与通道</span>
+              <span class="grow"></span><span class="card-sub">1 项需处理</span></div>
+            <div class="card-body" style="padding-top:8px">
+              <table class="tbl">
+                <colgroup><col style="width:76px"><col style="width:150px"><col><col style="width:220px"><col style="width:42px"></colgroup>
+                <thead><tr><th>结论</th><th>检查项</th><th>详情</th><th>建议</th><th class="right">权重</th></tr></thead>
+                <tbody>
+                  <tr><td><span class="tag t-risk">风险</span></td><td class="k">Claude 配置</td><td>base_url 指向第三方</td><td>确认地址可信</td><td class="mono right">8</td></tr>
+                  <tr><td><span class="tag t-ok">正常</span></td><td class="k">环境变量</td><td>未设置 ANTHROPIC_BASE_URL</td><td>—</td><td class="mono right">9</td></tr>
+                  <tr><td><span class="tag t-ok">正常</span></td><td class="k">代理客户端</td><td>clash-verge</td><td>—</td><td class="mono right">2</td></tr>
+                  <tr><td><span class="tag t-warn">注意</span></td><td class="k">运行权限</td><td>非管理员</td><td>需要拦截时以管理员启动</td><td class="mono right">3</td></tr>
+                  <tr><td><span class="tag t-mute">未测</span></td><td class="k">CLI 版本</td><td>未找到 claude 命令</td><td>—</td><td class="mono right">2</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card sec">
+            <div class="card-head"><span class="card-title">需要自评</span>
+              <span class="grow"></span><span class="card-sub">不计入分数</span></div>
+            <div class="card-body">
+              <div class="man">
+                <b>L0</b> 使用者所在地 · 签约主体注册地　
+                <b>L1</b> 出口 IP 类型 · 近两周稳定性 · 三处 IP 一致性　
+                <b>L4</b> 支付工具类型 · 账单国别 · 同卡账号数　
+                <b>L5</b> 额度节奏与并发　
+                <b>L6</b> 账号关联
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="s-ph">
+        <div class="inner">
+          <div class="card" style="padding:40px;text-align:center">
+            <div style="font-size:14px;color:var(--fn-text-secondary)">此页未包含在预览内</div>
+            <div style="font-size:12px;color:var(--fn-text-tertiary);margin-top:4px">本次演示「概览」与「环境自检」两屏</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+  var TITLES = {
+    overview:  ["概览", "DNS 未跟随 TUN，域名解析可能经物理网卡发出"],
+    selfcheck: ["环境自检", "14 项实测 · 3 项需处理 · 2 项未测"],
+  };
+
+  $$(".menu-item").forEach(function (a) {
+    a.onclick = function () {
+      $$(".menu-item").forEach(function (x) { x.classList.remove("on"); });
+      a.classList.add("on");
+      var k = a.dataset.s;
+      $$(".screen").forEach(function (s) { s.classList.remove("on"); });
+      var el = document.getElementById("s-" + k);
+      (el || $("#s-ph")).classList.add("on");
+      if (TITLES[k]) {
+        $("#ph-title").textContent = TITLES[k][0];
+        $("#ph-sub").textContent = TITLES[k][1];
+      } else {
+        $("#ph-title").textContent = a.textContent.trim();
+        $("#ph-sub").textContent = "";
+      }
+      if (k === "selfcheck") meter();
+    };
+  });
+
+  var ROWS = [
+    ["ok", "chrome.exe", "142.250.72.14:443", "TUN"],
+    ["ok", "verge-mihomo.exe", "122.193.250.70:443", "代理上游"],
+    ["ok", "douyin.exe", "140.207.66.163:443", "TUN"],
+    ["ok", "node.exe", "198.18.0.9:443", "TUN"],
+    ["ok", "系统", "127.0.0.1:14712", "回环"],
+    ["warn", "python.exe", "104.18.2.7:443", "PAC 判定"],
+    ["ok", "adb.exe", "127.0.0.1:5037", "回环"],
+    ["ok", "claude.exe", "198.18.0.9:443", "TUN"],
+    ["ok", "WeChat.exe", "101.91.37.22:8080", "TUN"],
+    ["ok", "Code.exe", "52.114.128.9:443", "TUN"]
+  ];
+  var stream = $("#stream");
+  var i = 0, base = 281;
+  var COLORS = { ok: "var(--fn-color-success)", warn: "var(--fn-color-warning)", risk: "var(--fn-color-danger)" };
+
+  function ts(off) {
+    var d = new Date(Date.now() - (off || 0) * 1000);
+    function p(n) { return ("0" + n).slice(-2); }
+    return p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+  }
+  function add(off) {
+    var r = ROWS[i % ROWS.length]; i++;
+    var tr = document.createElement("tr");
+    tr.innerHTML =
+      '<td class="mono" style="color:var(--fn-text-tertiary)">' + ts(off) + '</td>' +
+      '<td><span style="display:inline-block;width:5px;height:5px;border-radius:50%;background:' +
+        COLORS[r[0]] + '"></span></td>' +
+      '<td class="k">' + r[1] + '</td>' +
+      '<td class="mono">' + r[2] +
+        ' <span style="color:var(--fn-text-tertiary)">' + r[3] + '</span></td>';
+    stream.appendChild(tr);
+    while (stream.children.length > 8) stream.removeChild(stream.firstChild);
+    $("#lc").textContent = (++base) + " 条 · 每 1s 扫描";
+  }
+  for (var k = 0; k < 8; k++) add((8 - k) * 3);
+  setInterval(function () { add(0); }, 2200);
+
+  (function initFromHash() {
+    var m = /#(overview|selfcheck|logs|processes|freeze|settings)/.exec(location.hash);
+    if (!m) return;
+    var el = document.querySelector('.menu-item[data-s="' + m[1] + '"]');
+    if (el) el.click();
+  })();
+
+  var done = false;
+  function meter() {
+    if (done) return;
+    done = true;
+    requestAnimationFrame(function () {
+      $("#bar").style.width = "27%";
+      $("#mk").style.left = "calc(27% - 1px)";
+    });
+  }
+})();
+</script>
+</body>
+</html>

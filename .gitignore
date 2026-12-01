@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 打包产物：exe 走 GitHub Releases，不进仓库
+dist/
+build/*
+!build/pyladon-guard.spec
+
+# 桌面壳
+desktop/node_modules/
+desktop/dist/
+desktop/out/
+
+# 本地状态与日志
+*.log
+.pyladon/
+sc_dump.json
+
+# 迭代过程中的截图，体积大且随时间失效
+/docs/screenshots/
+
+# 截图工具的临时浏览器配置
+docs/screenshots/**/.chrome-profile*
+docs/screenshots/**/.cp/

@@ -1,0 +1,41 @@
+{
+  "id": "claude",
+  "display": "Pyladon For Claude",
+  "short": "Claude",
+  "vendor": "Anthropic",
+  "tagline": "本地流量守卫 · 数据不出本机",
+  "cli": "claude",
+  "config_dir": "~/.claude",
+  "config_files": [
+    "settings.json",
+    "settings.local.json"
+  ],
+  "env_keys": [
+    "ANTHROPIC_BASE_URL"
+  ],
+  "official_hosts": [
+    "api.anthropic.com",
+    "anthropic.com"
+  ],
+  "hosts_patterns": [
+    "anthropic",
+    "claude"
+  ],
+  "process_needles": [
+    "claude",
+    "anthropic"
+  ],
+  "labels": {
+    "config": "Claude 配置",
+    "cli": "CLI 版本",
+    "env": "环境变量"
+  },
+  "config_env": "CLAUDE_CONFIG_DIR",
+  "usage": {
+    "format": "claude",
+    "sources": [
+      "./projects/**/*.jsonl"
+    ],
+    "session": "sessionId"
+  }
+}

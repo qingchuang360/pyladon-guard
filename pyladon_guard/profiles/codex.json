@@ -1,0 +1,46 @@
+{
+  "id": "codex",
+  "display": "Pyladon For Codex",
+  "short": "Codex",
+  "vendor": "OpenAI",
+  "tagline": "本地流量守卫 · 数据不出本机",
+  "cli": "codex",
+  "config_dir": "~/.codex",
+  "config_files": [
+    "config.json",
+    "config.toml",
+    "auth.json"
+  ],
+  "env_keys": [
+    "OPENAI_BASE_URL",
+    "OPENAI_API_BASE"
+  ],
+  "official_hosts": [
+    "api.openai.com",
+    "openai.com",
+    "chatgpt.com"
+  ],
+  "hosts_patterns": [
+    "openai",
+    "codex",
+    "chatgpt"
+  ],
+  "process_needles": [
+    "codex",
+    "openai"
+  ],
+  "labels": {
+    "config": "Codex 配置",
+    "cli": "CLI 版本",
+    "env": "环境变量"
+  },
+  "config_env": "CODEX_HOME",
+  "usage": {
+    "format": "codex",
+    "sources": [
+      "./sessions/**/*.jsonl",
+      "./archived_sessions/**/*.jsonl"
+    ],
+    "session": "thread_id"
+  }
+}

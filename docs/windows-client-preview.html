@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Pyladon · Windows 客户端</title>
+<style>
+:root{
+  --canvas:#F4F5F7;
+  --surface:#FFFFFF;
+  --surface-2:#FAFBFC;
+  --line:#E7E9EE;
+  --line-2:#F0F2F5;
+
+  --t1:#202124;
+  --t2:#5F6368;
+  --t3:#80868B;
+  --t4:#A9AEB5;
+
+  --brand:#1A73E8;
+  --brand-bg:#E8F0FE;
+  --brand-2:#185ABC;
+
+  --ok:#137333;      --ok-bg:#E6F4EA;
+  --warn:#B06000;    --warn-bg:#FEF7E0;
+  --risk:#C5221F;    --risk-bg:#FCE8E6;
+
+  --r-card:16px;
+  --r-ctl:10px;
+  --r-pill:999px;
+
+  --sh-1:0 1px 2px rgba(60,64,67,.10),0 1px 3px 1px rgba(60,64,67,.06);
+  --sh-2:0 2px 6px rgba(60,64,67,.10),0 1px 2px rgba(60,64,67,.08);
+
+  --sans:"Inter","Segoe UI","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:var(--canvas);color:var(--t1);font-family:var(--sans);
+  font-size:13px;line-height:1.55;-webkit-font-smoothing:antialiased;
+  display:flex;flex-direction:column;height:100vh;overflow:hidden;
+}
+::-webkit-scrollbar{width:12px}
+::-webkit-scrollbar-thumb{background:#D3D6DC;border-radius:99px;border:4px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:#BFC4CC;background-clip:content-box}
+::selection{background:#D2E3FC;color:#174EA6}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ══════ 标题栏 ══════ */
+.tb{
+  height:40px;flex:0 0 40px;display:flex;align-items:center;gap:9px;
+  padding-left:14px;background:var(--surface);border-bottom:1px solid var(--line);
+  -webkit-app-region:drag;user-select:none;
+}
+.logo{
+  width:18px;height:18px;border-radius:5px;display:grid;place-items:center;
+  background:var(--brand);color:#fff;font-size:10px;font-weight:700;font-family:var(--mono);
+}
+.tb-name{font-size:12px;font-weight:600;color:var(--t1)}
+.tb-ver{font-size:10.5px;color:var(--t4);font-family:var(--mono)}
+.tb .grow{flex:1}
+.tb-state{
+  display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--t2);
+  padding:3px 9px;background:var(--ok-bg);color:var(--ok);border-radius:var(--r-pill);font-weight:500;
+}
+.tb-state i{width:5px;height:5px;border-radius:50%;background:currentColor;font-style:normal}
+.tb-meta{font-size:11px;color:var(--t3);font-family:var(--mono);padding-right:6px}
+.cap{display:flex;-webkit-app-region:no-drag;margin-left:6px}
+.cap b{
+  width:46px;height:40px;display:grid;place-items:center;cursor:default;
+  color:var(--t2);font-weight:400;font-size:10px;line-height:1;
+}
+.cap b:hover{background:#F1F3F4}
+.cap b.x:hover{background:#E81123;color:#fff}
+.cap svg{width:11px;height:11px;stroke:currentColor;stroke-width:1.1;fill:none}
+
+/* ══════ 骨架 ══════ */
+.shell{flex:1;display:flex;min-height:0}
+
+.rail{
+  width:232px;flex:0 0 232px;background:var(--surface);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;padding:10px 10px 12px;
+}
+.rail-g{
+  padding:16px 12px 6px;font-size:10.5px;font-weight:600;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--t4);
+}
+.nav a{
+  display:flex;align-items:center;gap:11px;height:38px;padding:0 12px;margin-bottom:2px;
+  border-radius:var(--r-ctl);color:var(--t2);font-size:13px;cursor:pointer;
+  transition:background .12s ease,color .12s ease;
+}
+.nav a:hover{background:#F1F3F4;color:var(--t1)}
+.nav a.on{background:var(--brand-bg);color:var(--brand);font-weight:600}
+.nav svg{width:16px;height:16px;stroke-width:1.7;flex:0 0 16px;opacity:.85}
+.nav a.on svg{opacity:1}
+.pill-n{
+  margin-left:auto;min-width:20px;height:18px;padding:0 6px;border-radius:9px;
+  font-size:10.5px;font-weight:600;display:grid;place-items:center;
+  background:#EEF1F4;color:var(--t3);font-variant-numeric:tabular-nums;
+}
+.nav a.on .pill-n{background:#fff;color:var(--brand)}
+.pill-n.warn{background:var(--warn-bg);color:var(--warn)}
+.rail-foot{
+  margin-top:auto;padding:12px 12px 4px;border-top:1px solid var(--line-2);
+  font-size:10.5px;color:var(--t4);line-height:1.9;font-family:var(--mono);
+}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
+.scroll{flex:1;overflow-y:auto;padding:0;min-height:0}
+.wrap{padding:26px 30px 40px;max-width:1180px}
+.screen{display:none}
+.screen.on{display:block}
+
+/* ══════ 页头 ══════ */
+.ph{display:flex;align-items:flex-start;gap:16px;margin-bottom:20px}
+.ph-t{font-size:22px;font-weight:600;letter-spacing:-.012em;line-height:1.3}
+.ph-s{font-size:12.5px;color:var(--t3);margin-top:3px}
+.ph .grow{flex:1}
+.ph-r{text-align:right;font-size:11px;color:var(--t4);line-height:1.9;font-family:var(--mono)}
+
+/* ══════ 概览卡 ══════ */
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.mc{
+  background:var(--surface);border-radius:var(--r-card);box-shadow:var(--sh-1);
+  padding:16px 18px;transition:box-shadow .15s ease,transform .15s ease;
+}
+.mc:hover{box-shadow:var(--sh-2);transform:translateY(-1px)}
+.mc-h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.ico{
+  width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:0 0 34px;
+}
+.ico svg{width:17px;height:17px;stroke-width:1.9}
+.ico.ok{background:var(--ok-bg);color:var(--ok)}
+.ico.warn{background:var(--warn-bg);color:var(--warn)}
+.ico.risk{background:var(--risk-bg);color:var(--risk)}
+.ico.brand{background:var(--brand-bg);color:var(--brand)}
+.mc-l{font-size:12px;color:var(--t2);font-weight:500}
+.mc-v{font-size:27px;font-weight:600;letter-spacing:-.02em;line-height:1.15}
+.mc-s{font-size:11px;color:var(--t4);margin-top:2px}
+.v-ok{color:var(--ok)} .v-warn{color:var(--warn)} .v-risk{color:var(--risk)} .v-mute{color:var(--t4)}
+
+/* ══════ 卡片 ══════ */
+.grid2{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
+.card{
+  background:var(--surface);border-radius:var(--r-card);box-shadow:var(--sh-1);
+  padding:18px 20px;
+}
+.card-h{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.card-t{font-size:13.5px;font-weight:600}
+.card-s{font-size:11px;color:var(--t4)}
+.card-h .grow{flex:1}
+
+/* 键值 */
+.kv{display:grid;grid-template-columns:auto 1fr;margin:0}
+.kv dt,.kv dd{margin:0;padding:9px 0;border-bottom:1px solid var(--line-2);font-size:12.5px}
+.kv dt{color:var(--t3);padding-right:16px}
+.kv dd{
+  text-align:right;font-family:var(--mono);font-size:12px;color:var(--t1);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.kv dt:last-of-type,.kv dd:last-of-type{border-bottom:none}
+
+/* 连接列表 */
+.lh,.lr{
+  display:grid;grid-template-columns:64px 12px 132px 1fr;gap:10px;align-items:center;
+}
+.lh{padding:0 0 7px;font-size:10px;font-weight:600;letter-spacing:.05em;
+  text-transform:uppercase;color:var(--t4);border-bottom:1px solid var(--line)}
+.lr{padding:9px 0;border-bottom:1px solid var(--line-2);font-size:12px;
+  transition:background .1s ease}
+.lr:last-child{border-bottom:none}
+.lr:hover{background:var(--surface-2)}
+.lr .t{font-family:var(--mono);font-size:11px;color:var(--t4)}
+.dot{width:6px;height:6px;border-radius:50%;justify-self:center}
+.d-ok{background:#34A853} .d-warn{background:#F9AB00} .d-risk{background:#EA4335}
+.lr .p{color:var(--t1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lr .r{color:var(--t3);font-family:var(--mono);font-size:11px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lr .r em{font-style:normal;color:var(--t4)}
+
+/* ══════ 自检 ══════ */
+.score{
+  display:grid;grid-template-columns:auto 1fr auto;gap:36px;align-items:center;
+  background:var(--surface);border-radius:var(--r-card);box-shadow:var(--sh-1);
+  padding:22px 24px;margin-bottom:16px;
+}
+.score-n{font-size:44px;font-weight:600;letter-spacing:-.03em;line-height:1;color:var(--t1)}
+.score-u{font-size:12px;color:var(--t4);margin-left:3px}
+.score-l{display:inline-flex;align-items:center;gap:6px;margin-top:8px;
+  font-size:12px;font-weight:600;padding:3px 10px;border-radius:var(--r-pill);
+  background:var(--warn-bg);color:var(--warn)}
+.score-c{min-width:0;max-width:420px}
+.score-s{font-size:11.5px;color:var(--t3);margin-bottom:14px}
+.score-s b{color:var(--t1);font-weight:600}
+
+.meter{position:relative;height:8px;border-radius:4px;background:#EEF1F4}
+.meter i{
+  position:absolute;left:0;top:0;bottom:0;width:0;border-radius:4px;
+  background:#F29900;transition:width .55s cubic-bezier(.2,.7,.3,1);
+}
+.meter b{
+  position:absolute;top:-3px;left:0;width:2px;height:14px;border-radius:1px;
+  background:#B06000;transition:left .55s cubic-bezier(.2,.7,.3,1);
+}
+.marks{position:relative;height:14px;margin-top:6px;font-size:10px;color:var(--t4)}
+.marks span{position:absolute;top:0;transform:translateX(-50%)}
+.marks span:first-child{transform:none}
+.marks span:last-child{transform:translateX(-100%)}
+
+.btn{
+  height:34px;padding:0 14px;border-radius:var(--r-ctl);border:none;font:inherit;
+  font-size:12.5px;font-weight:500;display:inline-flex;align-items:center;gap:7px;
+  background:var(--brand);color:#fff;cursor:pointer;
+  box-shadow:0 1px 2px rgba(26,115,232,.35);
+  transition:background .12s ease,box-shadow .12s ease;
+}
+.btn:hover{background:var(--brand-2);box-shadow:0 1px 3px rgba(26,115,232,.45)}
+.btn:active{background:#174EA6}
+.btn:focus-visible{outline:2px solid #A8C7FA;outline-offset:2px}
+.btn.ghost{background:transparent;color:var(--brand);box-shadow:none}
+.btn.ghost:hover{background:var(--brand-bg)}
+
+/* 优先级 */
+.pr{display:flex;flex-direction:column}
+.pr-i{display:grid;grid-template-columns:26px 1fr;gap:12px;padding:13px 0;
+  border-bottom:1px solid var(--line-2)}
+.pr-i:last-child{border-bottom:none}
+.pr-n{
+  width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
+  font-size:11px;font-weight:600;background:#F1F3F4;color:var(--t3);
+  font-variant-numeric:tabular-nums;
+}
+.pr-i.hi .pr-n{background:var(--risk-bg);color:var(--risk)}
+.pr-t{font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px}
+.pr-d{font-size:12px;color:var(--t2);margin-top:3px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr-a{font-size:11.5px;color:var(--t3);margin-top:4px}
+.pr-w{font-family:var(--mono);font-size:10px;color:var(--t4);font-weight:400}
+
+/* 表 */
+.tbl{width:100%;border-collapse:collapse;table-layout:fixed}
+.tbl th{
+  text-align:left;padding:0 12px 8px;font-size:10.5px;font-weight:600;letter-spacing:.05em;
+  text-transform:uppercase;color:var(--t4);border-bottom:1px solid var(--line);
+}
+.tbl th:first-child,.tbl td:first-child{padding-left:0}
+.tbl th:last-child,.tbl td:last-child{padding-right:0}
+.tbl td{
+  padding:10px 12px;font-size:12px;color:var(--t2);border-bottom:1px solid var(--line-2);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.tbl tbody tr:last-child td{border-bottom:none}
+.tbl tbody tr:hover td{background:var(--surface-2)}
+.tbl td.k{color:var(--t1);font-weight:500}
+.right{text-align:right}
+
+/* 状态 chip */
+.chip{
+  display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;
+  border-radius:var(--r-pill);font-size:11px;font-weight:600;white-space:nowrap;
+}
+.chip i{width:5px;height:5px;border-radius:50%;background:currentColor;font-style:normal}
+.c-ok{background:var(--ok-bg);color:var(--ok)}
+.c-warn{background:var(--warn-bg);color:var(--warn)}
+.c-risk{background:var(--risk-bg);color:var(--risk)}
+.c-mute{background:#F1F3F4;color:var(--t3)}
+
+.sec{margin-top:16px}
+.man{font-size:11.5px;color:var(--t4);line-height:2}
+.man b{color:var(--t3);font-weight:600}
+</style>
+</head>
+<body>
+
+<!-- ══════ 标题栏 ══════ -->
+<div class="tb">
+  <div class="logo">P</div>
+  <div class="tb-name">Pyladon</div>
+  <div class="tb-ver">0.5.0</div>
+  <div class="grow"></div>
+  <div class="tb-state"><i></i>TUN 已接管</div>
+  <div class="tb-meta">198.18.0.1 · 281 条连接</div>
+  <div class="cap">
+    <b><svg viewBox="0 0 10 10"><path d="M2 5h6"/></svg></b>
+    <b><svg viewBox="0 0 10 10"><rect x="2.5" y="2.5" width="5" height="5" rx=".5"/></svg></b>
+    <b class="x"><svg viewBox="0 0 10 10"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5"/></svg></b>
+  </div>
+</div>
+
+<div class="shell">
+  <!-- ══════ 侧栏 ══════ -->
+  <aside class="rail">
+    <div class="rail-g">监测</div>
+    <nav class="nav">
+      <a class="on" data-s="overview">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor">
+          <rect x="3" y="3" width="6" height="6" rx="1.6"/><rect x="11" y="3" width="6" height="6" rx="1.6"/>
+          <rect x="3" y="11" width="6" height="6" rx="1.6"/><rect x="11" y="11" width="6" height="6" rx="1.6"/>
+        </svg>概览
+      </a>
+      <a data-s="logs">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor">
+          <path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h8"/>
+        </svg>日志<span class="pill-n">281</span>
+      </a>
+      <a data-s="processes">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor">
+          <rect x="2.5" y="4.5" width="15" height="9" rx="1.8"/><path d="M7 16.5h6"/>
+        </svg>进程明细<span class="pill-n">21</span>
+      </a>
+    </nav>
+
+    <div class="rail-g">检测</div>
+    <nav class="nav">
+      <a data-s="selfcheck">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor">
+          <path d="M10 2.8l5.6 2.1v5c0 3.3-2.3 5.6-5.6 6.9-3.3-1.3-5.6-3.6-5.6-6.9v-5L10 2.8z"/>
+          <path d="M7.6 10l1.7 1.7 3.1-3.1"/>
+        </svg>环境自检<span class="pill-n warn">3</span>
+      </a>
+    </nav>
+
+    <div class="rail-g">管理</div>
+    <nav class="nav">
+      <a data-s="settings">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor">
+          <circle cx="10" cy="10" r="2.6"/>
+          <path d="M10 2.8v2.4M10 14.8v2.4M2.8 10h2.4M14.8 10h2.4M4.9 4.9l1.7 1.7M13.4 13.4l1.7 1.7M15.1 4.9l-1.7 1.7M6.6 13.4l-1.7 1.7"/>
+        </svg>设置
+      </a>
+    </nav>
+
+    <div class="rail-foot">
+      源码 · 3d0e69c<br>19 次面板调用
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="scroll">
+
+      <!-- ══════════ 概览 ══════════ -->
+      <section class="screen on" id="s-overview">
+        <div class="wrap">
+          <div class="ph">
+            <div>
+              <div class="ph-t">概览</div>
+              <div class="ph-s">DNS 未跟随 TUN，域名解析可能经物理网卡发出</div>
+            </div>
+            <div class="grow"></div>
+            <div class="ph-r">上次自检 3 分钟前<br>扫描间隔 1.0s</div>
+          </div>
+
+          <div class="cards">
+            <div class="mc">
+              <div class="mc-h">
+                <div class="ico ok">
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor"><path d="M4 10.5l4 4 8-8.5"/></svg>
+                </div>
+                <div class="mc-l">放行</div>
+              </div>
+              <div class="mc-v num">281</div>
+              <div class="mc-s">合规连接</div>
+            </div>
+
+            <div class="mc">
+              <div class="mc-h">
+                <div class="ico warn">
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor"><path d="M10 3v8M10 14.5v.5"/><circle cx="10" cy="10" r="7.2"/></svg>
+                </div>
+                <div class="mc-l">警告</div>
+              </div>
+              <div class="mc-v v-mute num">0</div>
+              <div class="mc-s">看见但未拦截</div>
+            </div>
+
+            <div class="mc">
+              <div class="mc-h">
+                <div class="ico risk">
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor"><circle cx="10" cy="10" r="7.2"/><path d="M4.8 4.8l10.4 10.4"/></svg>
+                </div>
+                <div class="mc-l">拦截</div>
+              </div>
+              <div class="mc-v v-mute num">0</div>
+              <div class="mc-s">已断开连接</div>
+            </div>
+
+            <div class="mc">
+              <div class="mc-h">
+                <div class="ico brand">
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor"><rect x="4" y="8.5" width="12" height="8" rx="1.8"/><path d="M7 8.5V6.2a3 3 0 0 1 6 0v2.3"/></svg>
+                </div>
+                <div class="mc-l">冻结</div>
+              </div>
+              <div class="mc-v v-warn num">1</div>
+              <div class="mc-s">当前阻断中</div>
+            </div>
+          </div>
+
+          <div class="grid2">
+            <div class="card">
+              <div class="card-h">
+                <span class="card-t">出口与代理</span>
+                <span class="grow"></span>
+                <span class="card-s mono">09:27</span>
+              </div>
+              <dl class="kv">
+                <dt>模式</dt><dd>TUN</dd>
+                <dt>出口 IP</dt><dd>198.18.0.1</dd>
+                <dt>系统代理</dt><dd>关闭</dd>
+                <dt>DNS</dt><dd style="color:var(--warn)">物理网卡 210.22.70.3</dd>
+                <dt>监控范围</dt><dd>全部进程</dd>
+                <dt>日志</dt><dd>journal.jsonl · 44 KB</dd>
+                <dt>最近拦截</dt><dd>无</dd>
+                <dt>上次冻结</dt><dd>3 小时前</dd>
+              </dl>
+            </div>
+
+            <div class="card">
+              <div class="card-h">
+                <span class="card-t">最近连接</span>
+                <span class="grow"></span>
+                <span class="card-s" id="lc">281 条 · 每 1s 扫描</span>
+              </div>
+              <div class="lh"><span>时间</span><span></span><span>进程</span><span>远端</span></div>
+              <div id="stream"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══════════ 环境自检 ══════════ -->
+      <section class="screen" id="s-selfcheck">
+        <div class="wrap">
+          <div class="ph">
+            <div>
+              <div class="ph-t">环境自检</div>
+              <div class="ph-s">14 项实测 · 3 项需处理 · 2 项未测</div>
+            </div>
+            <div class="grow"></div>
+            <div class="ph-r">上次 11-27 09:27<br>下次 11-28 09:27</div>
+          </div>
+
+          <div class="score">
+            <div>
+              <div><span class="score-n num">27</span><span class="score-u">/100</span></div>
+              <div class="score-l">中等风险</div>
+            </div>
+            <div class="score-c">
+              <div class="score-s">实测得分 <b>27</b>，未测项不计入分母</div>
+              <div class="meter"><i id="bar"></i><b id="mk"></b></div>
+              <div class="marks">
+                <span style="left:0">0</span><span style="left:19%">19</span>
+                <span style="left:44%">44</span><span style="left:69%">69</span>
+                <span style="left:100%">100</span>
+              </div>
+            </div>
+            <div>
+              <button class="btn">
+                <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9">
+                  <path d="M16 10a6 6 0 1 1-1.8-4.3M16 3.5V7h-3.5"/>
+                </svg>立即自检
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-h">
+              <span class="card-t">处置优先级</span>
+              <span class="grow"></span>
+              <span class="card-s">按权重与等级排序</span>
+            </div>
+            <div class="pr">
+              <div class="pr-i hi">
+                <div class="pr-n">1</div>
+                <div>
+                  <div class="pr-t">Claude 配置<span class="pr-w">w8</span></div>
+                  <div class="pr-d">base_url 为 https://api.deepseek.com/anthropic</div>
+                  <div class="pr-a">确认该地址可信。只读检查，未读取 token。</div>
+                </div>
+              </div>
+              <div class="pr-i">
+                <div class="pr-n">2</div>
+                <div>
+                  <div class="pr-t">DNS 归属<span class="pr-w">w7</span></div>
+                  <div class="pr-d">TUN 生效，但 DNS 仍配置在物理网卡 210.22.70.3 / 223.5.5.5</div>
+                  <div class="pr-a">在代理客户端里开启 TUN 的 DNS 接管。</div>
+                </div>
+              </div>
+              <div class="pr-i">
+                <div class="pr-n">3</div>
+                <div>
+                  <div class="pr-t">hosts 条目<span class="pr-w">w6</span></div>
+                  <div class="pr-d">3 条自定义记录，均为 Docker 相关，非劫持</div>
+                  <div class="pr-a">无需处理，除非这些条目不是你添加的。</div>
+                </div>
+              </div>
+              <div class="pr-i">
+                <div class="pr-n">4</div>
+                <div>
+                  <div class="pr-t">运行权限<span class="pr-w">w3</span></div>
+                  <div class="pr-d">非管理员运行，只能检测，不能断开连接</div>
+                  <div class="pr-a">需要强制拦截时以管理员身份启动。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card sec">
+            <div class="card-h"><span class="card-t">L1 · 网络出口与 IP</span>
+              <span class="grow"></span><span class="card-s">2 项需处理</span></div>
+            <table class="tbl">
+              <colgroup><col style="width:88px"><col style="width:150px"><col><col style="width:236px"><col style="width:40px"></colgroup>
+              <thead><tr><th>结论</th><th>检查项</th><th>详情</th><th>建议</th><th class="right">权重</th></tr></thead>
+              <tbody>
+                <tr><td><span class="chip c-ok"><i></i>正常</span></td><td class="k">系统代理配置</td><td>TUN，出口 198.18.0.1</td><td>—</td><td class="mono right">8</td></tr>
+                <tr><td><span class="chip c-warn"><i></i>注意</span></td><td class="k">DNS 归属</td><td>DNS 在物理网卡，未跟随 TUN</td><td>开启 TUN 的 DNS 接管</td><td class="mono right">7</td></tr>
+                <tr><td><span class="chip c-warn"><i></i>注意</span></td><td class="k">hosts 条目</td><td>3 条自定义记录</td><td>如非本人配置请清理</td><td class="mono right">6</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card sec">
+            <div class="card-h"><span class="card-t">L2 · 环境指纹</span>
+              <span class="grow"></span><span class="card-s">1 项未测</span></div>
+            <table class="tbl">
+              <colgroup><col style="width:88px"><col style="width:150px"><col><col style="width:236px"><col style="width:40px"></colgroup>
+              <thead><tr><th>结论</th><th>检查项</th><th>详情</th><th>建议</th><th class="right">权重</th></tr></thead>
+              <tbody>
+                <tr><td><span class="chip c-mute"><i></i>未测</span></td><td class="k">系统时钟</td><td>取不到服务器时间</td><td>—</td><td class="mono right">6</td></tr>
+                <tr><td><span class="chip c-ok"><i></i>正常</span></td><td class="k">系统时区</td><td>China Standard Time</td><td>—</td><td class="mono right">5</td></tr>
+                <tr><td><span class="chip c-ok"><i></i>正常</span></td><td class="k">时区与偏移</td><td>UTC+8，一致</td><td>—</td><td class="mono right">4</td></tr>
+                <tr><td><span class="chip c-ok"><i></i>正常</span></td><td class="k">语言与 locale</td><td>zh-CN</td><td>—</td><td class="mono right">4</td></tr>
+                <tr><td><span class="chip c-ok"><i></i>正常</span></td><td class="k">自动化特征</td><td>未见虚拟化或自动化标记</td><td>—</td><td class="mono right">4</td></tr>
+                <tr><td><span class="chip c-ok"><i></i>正常</span></td><td class="k">硬件资源</td><td>24 核 / 15.7 GB</td><td>—</td><td class="mono right">1</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card sec">
+            <div class="card-h"><span class="card-t">L3 · 客户端与通道</span>
+              <span class="grow"></span><span class="card-s">1 项需处理</span></div>
+            <table class="tbl">
+              <colgroup><col style="width:88px"><col style="width:150px"><col><col style="width:236px"><col style="width:40px"></colgroup>
+              <thead><tr><th>结论</th><th>检查项</th><th>详情</th><th>建议</th><th class="right">权重</th></tr></thead>
+              <tbody>
+                <tr><td><span class="chip c-risk"><i></i>风险</span></td><td class="k">Claude 配置</td><td>base_url 指向第三方</td><td>确认地址可信</td><td class="mono right">8</td></tr>
+                <tr><td><span class="chip c-ok"><i></i>正常</span></td><td class="k">环境变量</td><td>未设置 ANTHROPIC_BASE_URL</td><td>—</td><td class="mono right">9</td></tr>
+                <tr><td><span class="chip c-ok"><i></i>正常</span></td><td class="k">代理客户端</td><td>clash-verge</td><td>—</td><td class="mono right">2</td></tr>
+                <tr><td><span class="chip c-warn"><i></i>注意</span></td><td class="k">运行权限</td><td>非管理员</td><td>需要拦截时以管理员启动</td><td class="mono right">3</td></tr>
+                <tr><td><span class="chip c-mute"><i></i>未测</span></td><td class="k">CLI 版本</td><td>未找到 claude 命令</td><td>—</td><td class="mono right">2</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card sec">
+            <div class="card-h"><span class="card-t">需要自评</span>
+              <span class="grow"></span><span class="card-s">不计入分数</span></div>
+            <div class="man">
+              <b>L0</b> 使用者所在地 · 签约主体注册地　
+              <b>L1</b> 出口 IP 类型 · 近两周稳定性 · 三处 IP 一致性　
+              <b>L4</b> 支付工具类型 · 账单国别 · 同卡账号数　
+              <b>L5</b> 额度节奏与并发　
+              <b>L6</b> 账号关联
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="s-ph">
+        <div class="wrap">
+          <div class="ph">
+            <div>
+              <div class="ph-t">此页未包含在预览内</div>
+              <div class="ph-s">本次只演示「概览」与「环境自检」两屏</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+  const MAP = {overview:"s-overview", selfcheck:"s-selfcheck"};
+  $$(".nav a").forEach(a => {
+    a.onclick = () => {
+      $$(".nav a").forEach(x => x.classList.remove("on"));
+      a.classList.add("on");
+      $$(".screen").forEach(s => s.classList.remove("on"));
+      document.getElementById(MAP[a.dataset.s] || "s-ph").classList.add("on");
+      if (a.dataset.s === "selfcheck") meter();
+    };
+  });
+
+  const ROWS = [
+    ["ok","chrome.exe","142.250.72.14:443","TUN"],
+    ["ok","verge-mihomo.exe","122.193.250.70:443","代理上游"],
+    ["ok","douyin.exe","140.207.66.163:443","TUN"],
+    ["ok","node.exe","198.18.0.9:443","TUN"],
+    ["ok","系统","127.0.0.1:14712","回环"],
+    ["warn","python.exe","104.18.2.7:443","PAC 判定"],
+    ["ok","adb.exe","127.0.0.1:5037","回环"],
+    ["ok","claude.exe","198.18.0.9:443","TUN"],
+    ["ok","WeChat.exe","101.91.37.22:8080","TUN"],
+    ["ok","Code.exe","52.114.128.9:443","TUN"],
+    ["ok","svchost.exe","20.190.160.14:443","TUN"],
+    ["ok","git.exe","140.82.112.4:443","TUN"],
+    ["ok","系统","198.18.0.34:53","TUN"],
+    ["ok","Nahimic3.exe","52.31.44.12:443","TUN"],
+    ["ok","explorer.exe","13.107.42.14:443","TUN"],
+    ["ok","steam.exe","23.62.99.18:443","TUN"]
+  ];
+  const stream = $("#stream");
+  let i = 0, base = 281;
+
+  function ts(off) {
+    const d = new Date(Date.now() - (off || 0) * 1000);
+    const p = n => String(n).padStart(2, "0");
+    return p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+  }
+  function addRow(off) {
+    const r = ROWS[i % ROWS.length];
+    i++;
+    const row = document.createElement("div");
+    row.className = "lr";
+    row.innerHTML =
+      '<span class="t">' + ts(off) + '</span>' +
+      '<span class="dot d-' + r[0] + '"></span>' +
+      '<span class="p" title="' + r[1] + '">' + r[1] + '</span>' +
+      '<span class="r" title="' + r[2] + '">' + r[2] + ' <em>' + r[3] + '</em></span>';
+    stream.appendChild(row);
+    while (stream.children.length > 11) stream.firstElementChild.remove();
+    const lc = $("#lc");
+    if (lc) lc.textContent = (++base) + " 条 · 每 1s 扫描";
+  }
+  for (let k = 0; k < 11; k++) addRow((11 - k) * 3);
+  setInterval(() => addRow(0), 2200);
+
+  let done = false;
+  function meter() {
+    if (done) return;
+    done = true;
+    requestAnimationFrame(() => {
+      $("#bar").style.width = "27%";
+      $("#mk").style.left = "calc(27% - 1px)";
+    });
+  }
+  if (/screen=selfcheck/.test(location.search)) {
+    document.querySelector('.nav a[data-s="selfcheck"]').click();
+  }
+})();
+</script>
+</body>
+</html>

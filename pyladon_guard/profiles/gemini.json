@@ -1,0 +1,45 @@
+{
+  "id": "gemini",
+  "display": "Pyladon For Gemini",
+  "short": "Gemini",
+  "vendor": "Google",
+  "tagline": "本地流量守卫 · 数据不出本机",
+  "cli": "gemini",
+  "config_dir": "~/.gemini",
+  "config_files": [
+    "settings.json",
+    "config.json"
+  ],
+  "env_keys": [
+    "GOOGLE_GEMINI_BASE_URL",
+    "GEMINI_API_BASE"
+  ],
+  "official_hosts": [
+    "generativelanguage.googleapis.com",
+    "googleapis.com",
+    "gemini.google.com"
+  ],
+  "hosts_patterns": [
+    "googleapis",
+    "gemini",
+    "google"
+  ],
+  "process_needles": [
+    "gemini",
+    "google"
+  ],
+  "labels": {
+    "config": "Gemini 配置",
+    "cli": "CLI 版本",
+    "env": "环境变量"
+  },
+  "config_env": "GEMINI_CONFIG_DIR",
+  "usage": {
+    "format": "gemini",
+    "sources": [
+      "./tmp/**/chats/*.json",
+      "./tmp/**/chats/**/*.json"
+    ],
+    "session": "sessionId"
+  }
+}
