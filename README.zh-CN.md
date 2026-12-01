@@ -21,6 +21,16 @@ Pyladon 在**网卡层**看本机所有进程的全部对外连接，逐条给�
 改名之前，本仓库曾按「Pyladon For Claude / For Codex / For Gemini」分三款发布，
 现已合并为一款。
 
+## 下载
+
+Windows 10 / 11（x64），绿色包约 24 MB（压缩后 9 MB），解压即用：
+
+- [最新版本](https://github.com/qingchuang360/pyladon-guard/releases/latest)
+- 解压后运行 `pyladon-guard/pyladon-guard.exe`
+- 检测用普通用户即可；要自动断开连接，需以管理员运行
+
+不需要安装程序，不注册服务，不开机自启；删掉文件夹就是卸载。
+
 ## 启动
 
 双击 `pyladon-guard\启动.bat` 即可。它会**每次都重新打包 exe 再启动它**，
@@ -345,7 +355,7 @@ Windows 源码已就绪；`npm i && npm start` 即可跑壳。**壳未在本机�
 ## 十五、打包
 
 ```bash
-python scripts/build_sidecar.py            # onedir，约 23MB
+python scripts/build_sidecar.py            # onedir，约 24MB，zip 后 9MB
 python scripts/ensure_built.py             # 仅当源码比 exe 新时才打包
 ```
 

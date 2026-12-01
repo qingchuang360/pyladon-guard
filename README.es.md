@@ -36,10 +36,10 @@ versiones (`For Claude` / `For Codex` / `For Gemini`) y ahora se distribuye como
 
 ## Instalación
 
-Windows 10 / 11 (x64), ejecutable único, unos 23 MB. Sin instalador, sin servicio, sin
-inicio automático.
+Windows 10 / 11 (x64), archivo portable de unos 24 MB. Descomprima y ejecute: sin
+instalador, sin servicio, sin inicio automático. Borre la carpeta para desinstalar.
 
-1. Descargue el último `pyladon-guard.exe` desde [Releases](../../releases)
+1. Descargue el último `pyladon-guard.exe` desde [Releases](https://github.com/qingchuang360/pyladon-guard/releases)
 2. Ejecútelo: el primer arranque hace una comprobación de entorno (unos 6 segundos)
 3. La detección funciona como usuario normal; **cortar** conexiones requiere permisos de
    administrador
