@@ -63,6 +63,10 @@ class Settings:
     # —— 产品档案：决定文案、配置目录、官方端点与关键字 ——
     profile: str = "claude"
 
+    # —— 地区基线：声明「这个账号在哪个国家」——
+    # auto = 按本机时区推断；指定值则用该地区作息与语言基线比对环境
+    region: str = "auto"
+
     # —— 总开关：关掉后不做任何采集与判定 ——
     monitor_enabled: bool = True
 
@@ -163,6 +167,12 @@ class Settings:
             i = int(v)
             lo, hi = BOUNDS[k]
             return max(lo, min(hi, i))
+        if k == "region":
+            from . import regions
+            v = str(v).strip().lower() or "auto"
+            if v != regions.AUTO and regions.get(v) is None:
+                raise ValueError(f"未知地区：{v}")
+            return v
         if k == "profile":
             from . import profiles
             v = str(v).strip().lower()
@@ -193,6 +203,8 @@ class Settings:
         d["settings_path"] = str(getattr(self, "_source", None) or self.path())
         d["bounds"] = {k: list(v) for k, v in BOUNDS.items()}
         d["restart_fields"] = sorted(RESTART_FIELDS)
+        from . import regions
+        d["region_options"] = regions.options()
         return d
 
     def to_config(self):
@@ -200,6 +212,7 @@ class Settings:
         from .guard import Config
         return Config(
             profile=self.profile,
+            region=self.region,
             monitor_enabled=self.monitor_enabled,
             interval=self.interval,
             scan_interval=self.scan_interval,

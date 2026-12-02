@@ -1,6 +1,6 @@
 {
   "id": "gemini",
-  "display": "Pyladon For Gemini",
+  "display": "Gemini CLI",
   "short": "Gemini",
   "vendor": "Google",
   "tagline": "本地流量守卫 · 数据不出本机",

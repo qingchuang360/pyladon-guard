@@ -145,7 +145,7 @@ class TestCoverage(unittest.TestCase):
         ids = {i["id"] for i in C.CHECKS}
         for gone in ("hostname", "userpath", "mac", "tzoff"):
             self.assertNotIn(gone, ids)
-        self.assertEqual(len(C.CHECKS), 20)
+        self.assertEqual(len(C.CHECKS), 21)
 
     def test_groups_cover_all_items(self):
         known = {g["id"] for g in C.GROUPS}

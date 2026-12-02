@@ -23,16 +23,16 @@ class TestProfiles(unittest.TestCase):
 
     def test_each_profile_is_distinct(self):
         a, b, c = (profiles.load(p) for p in ("claude", "codex", "gemini"))
-        self.assertEqual(a.display, "Pyladon For Claude")
-        self.assertEqual(b.display, "Pyladon For Codex")
-        self.assertEqual(c.display, "Pyladon For Gemini")
+        self.assertEqual(a.display, "Claude Code")
+        self.assertEqual(b.display, "Codex")
+        self.assertEqual(c.display, "Gemini CLI")
         self.assertNotEqual(a.env_keys, b.env_keys)
         self.assertNotEqual(b.official_hosts, c.official_hosts)
 
     def test_unknown_profile_falls_back(self):
         p = profiles.load("does-not-exist")
         self.assertEqual(p.id, profiles.DEFAULT_ID)
-        self.assertEqual(p.display, "Pyladon For Claude")
+        self.assertEqual(p.display, "Claude Code")
 
     def test_profile_drives_check_labels(self):
         """换档案，检查项名字与判据都要跟着换。"""

@@ -266,7 +266,7 @@ def cmd_serve(args) -> int:
     if panel.port_fallback:
         print(f"⚠ 配置端口 {s.port} 被占用，面板已改用 {port}。", flush=True)
 
-    print(f"{g.profile.display} 已启动 · 网卡级监听")
+    print(f"Pyladon Guard 已启动 · 正在保护 {g.profile.display} · 网卡级监听")
     print(f"  {build_line()}")
     _hr("=")
     print("  监测范围  : 全部进程")

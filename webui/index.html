@@ -2,7 +2,7 @@
 <html lang="zh-CN" data-theme="light" data-palette="rose">
 <head>
 <meta charset="UTF-8">
-<title>Pyladon For Claude</title>
+<title>Pyladon Guard</title>
 <link rel="icon" href="data:,">
 <!-- Octop Design System v3 官方样式，原文件直接引用，不做二次改写 -->
 <link rel="stylesheet" href="octop-theme/theme-vars.css">
@@ -431,6 +431,14 @@ input:focus{outline:none;border-color:var(--fn-color-brand);
   font-variant-numeric:tabular-nums}
 .score-u{font-size:13px;color:var(--fn-text-quaternary);margin-left:2px}
 .score-c{min-width:0;max-width:440px}
+.basebar{display:flex;align-items:center;gap:9px;margin-bottom:10px;
+  padding:8px 12px;background:var(--fn-bg-container);
+  border:1px solid var(--fn-border-primary);border-radius:var(--fn-radius-md);
+  font-size:12px;color:var(--fn-text-secondary)}
+.basebar .grow{flex:1}
+.basebar .bb-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.basebar .bb-link{font-size:11.5px;color:var(--fn-color-brand);cursor:pointer}
+.basebar .bb-link:hover{text-decoration:underline}
 .score-s{font-size:12px;color:var(--fn-text-tertiary);margin-bottom:10px}
 .score-s b{color:var(--fn-text-primary);font-weight:600}
 .bar{position:relative;height:6px;border-radius:3px;background:var(--fn-bg-tertiary)}
@@ -498,11 +506,11 @@ input:focus{outline:none;border-color:var(--fn-color-brand);
 
 <div class="chrome">
   <div class="logo">P</div>
-  <div class="name">Pyladon <span class="for">For Claude</span></div>
+  <div class="name">Pyladon <span class="for">Guard</span></div>
   <div class="beta">BETA</div>
   <div class="ver" id="c-ver">v0.5.0</div>
   <div class="grow"></div>
-  <div class="note">本地流量守卫 · 数据不出本机</div>
+  <div class="note">正在保护 Claude Code · 数据不出本机</div>
   <div class="state" id="c-state"><i></i>—</div>
   <div class="meta" id="c-egress">—</div>
   <div class="wctl">
@@ -775,7 +783,7 @@ input:focus{outline:none;border-color:var(--fn-color-brand);
           <div class="card" style="margin-bottom:12px">
             <div class="card-head">
               <span class="card-title">使用时段</span>
-              <span class="card-sub">按本地小时汇总，柱高是 token 吞吐</span>
+              <span class="card-sub" id="bh-chart-sub">按当地时间汇总，柱高是 token 吞吐</span>
               <span class="grow"></span>
               <span class="card-sub" id="bh-tz">—</span>
             </div>
@@ -828,6 +836,13 @@ input:focus{outline:none;border-color:var(--fn-color-brand);
       <!-- ══════ 环境自检 ══════ -->
       <section class="screen" id="s-selfcheck">
         <div class="inner">
+          <div class="basebar">
+            <span class="tag t-brand" id="sc-region-tag">基准</span>
+            <span class="bb-txt" id="sc-region">基准地区 —（在设置里选择）</span>
+            <span class="grow"></span>
+            <a class="bb-link" href="#/settings">调整地区</a>
+          </div>
+
           <div class="score">
             <div>
               <div><span class="score-n" id="sc-score">—</span><span class="score-u">/100</span></div>
@@ -968,6 +983,22 @@ input:focus{outline:none;border-color:var(--fn-color-brand);
           </div>
 
           <div class="card" style="margin-bottom:12px">
+            <div class="card-head"><span class="card-title">地区基线</span>
+              <span class="grow"></span>
+              <span class="card-sub">自检与行为特征都以该地区普通用户为参照</span></div>
+            <div class="card-body">
+              <div class="field">
+                <div class="lab"><b>目标地区</b><span>声明这个账号在哪个国家；时区、语言、作息都按它比对</span></div>
+                <div class="ctl"><select id="s-region" class="sel"></select></div>
+              </div>
+              <div class="field">
+                <div class="lab"><b>当前基准</b><span id="s-region-hint">—</span></div>
+                <div class="ctl"><span class="tag t-brand" id="s-region-tag">—</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:12px">
             <div class="card-head"><span class="card-title">环境自检</span>
               <span class="grow"></span>
               <span class="card-sub">周期检查本机环境是否被改动，可配 24 小时预警</span></div>
@@ -1019,12 +1050,12 @@ input:focus{outline:none;border-color:var(--fn-color-brand);
               <span class="tag t-warn">改动后需重启</span></div>
             <div class="card-body">
               <div class="field">
-                <div class="lab"><b>产品档案</b><span>决定文案、配置目录与官方端点；切换后立即生效</span></div>
+                <div class="lab"><b>受保护客户端</b><span>决定检查项文案、配置目录与官方端点；监测范围始终是全部进程</span></div>
                 <div class="ctl">
                   <select id="s-profile" class="sel">
-                    <option value="claude">Pyladon For Claude</option>
-                    <option value="codex">Pyladon For Codex</option>
-                    <option value="gemini">Pyladon For Gemini</option>
+                    <option value="claude">Claude Code</option>
+                    <option value="codex">Codex</option>
+                    <option value="gemini">Gemini CLI</option>
                   </select>
                 </div>
               </div>
@@ -1139,12 +1170,12 @@ function updateChrome(st) {
   // 产品档案：标题栏与文案跟着内核走，For Codex / For Gemini 共用同一份界面
   const prof = (st.guard && st.guard.scope && st.guard.scope.profile) || null;
   if (prof && prof.display) {
-    document.title = prof.display;
-    const m = /^Pyladon\s+For\s+(.+)$/i.exec(prof.display);
-    document.querySelector(".chrome .name").innerHTML = m
-      ? 'Pyladon <span class="for">For ' + esc(m[1]) + "</span>"
-      : esc(prof.display);
-    if (prof.tagline) document.querySelector(".chrome .note").textContent = prof.tagline;
+    // 三款产品已合并：产品名恒为 Pyladon Guard，客户端只作为「正在保护谁」
+    document.title = "Pyladon Guard";
+    document.querySelector(".chrome .name").innerHTML =
+      'Pyladon <span class="for">Guard</span>';
+    const note = document.querySelector(".chrome .note");
+    if (note) note.textContent = "正在保护 " + prof.display + " · 数据不出本机";
   }
   const net = (st && st.guard && st.guard.net) || {};
   const dets = (st && st.guard && st.guard.detectors) || {};
@@ -1165,6 +1196,17 @@ function updateChrome(st) {
   bf.style.display = frozen > 0 ? "inline" : "none";
 
   const sc = (st.guard && st.guard.scope) || {};
+  const rg = sc.region || {};
+  if ($("s-region-hint")) {
+    $("s-region-hint").textContent = rg.name
+      ? (rg.name + " · " + (rg.source === "user" ? "手动设定" : "按本机推断"))
+      : "—";
+    const tg = $("s-region-tag");
+    if (tg) {
+      tg.textContent = rg.short || "—";
+      tg.className = "tag " + (rg.source === "user" ? "t-brand" : "t-mute");
+    }
+  }
   $("ph-meta").textContent = "";
 
   const b = (st.guard && st.guard.build) || {};
@@ -1650,9 +1692,16 @@ function paintBehavior(d) {
     + '<div class="stat-v mono">' + s[1] + "</div>"
     + '<div class="stat-f">' + s[2] + "</div></div>").join("");
 
-  $("bh-tz").textContent = d.tz
-    ? (d.tz.label + " · UTC" + (d.tz.offset >= 0 ? "+" : "") + d.tz.offset)
+  const fo = (v) => "UTC" + (Number(v) >= 0 ? "+" : "") + Number(v);
+  const dreg = d.region || {}, dtz = d.tz || {};
+  $("bh-tz").textContent = dreg.name
+    ? (dreg.name + " 当地时间 " + fo(dtz.target_offset)
+       + " · 本机 " + fo(dtz.offset))
     : "—";
+  if ($("bh-chart-sub")) {
+    $("bh-chart-sub").textContent = (dreg.short || "当地")
+      + " 当地时间 · 柱高是 token 吞吐";
+  }
 
   // 时段图
   const chart = $("bh-chart");
@@ -1805,6 +1854,23 @@ function paintSelfcheck() {
   const lv = $("sc-level");
   lv.textContent = data.level || "—";
   lv.className = "tag " + (sc <= 19 ? "t-ok" : sc <= 44 ? "t-warn" : "t-risk");
+
+  const rgd = data.region || {};
+  if ($("sc-region")) {
+    const utcTxt = (rgd.utc && rgd.utc.length)
+      ? (rgd.utc.length === 1 ? "UTC" + (rgd.utc[0] >= 0 ? "+" : "") + rgd.utc[0]
+         : "UTC" + Math.min(...rgd.utc) + "…" + Math.max(...rgd.utc))
+      : "";
+    $("sc-region").textContent = rgd.name
+      ? ("按 " + rgd.name + " 普通用户的时区、语言与作息比对（" + utcTxt + "）· "
+         + (rgd.source === "user" ? "手动设定" : "按本机推断"))
+      : "基准地区 —（在设置里选择）";
+    const rt = $("sc-region-tag");
+    if (rt) {
+      rt.textContent = rgd.short || "基准";
+      rt.className = "tag " + (rgd.source === "user" ? "t-brand" : "t-mute");
+    }
+  }
 
   const measured = Math.max(0, all.length - (c.unknown || 0));
   $("sc-sum").innerHTML = measured + " 项实测 · <b>"
@@ -2094,6 +2160,12 @@ async function loadSettings() {
   $("s-logmax").value = s.log_max_mb;
 
   $("s-profile").value = s.profile || "claude";
+  const roi = $("s-region");
+  if (roi && s.region_options) {
+    roi.innerHTML = s.region_options.map(o =>
+      '<option value="' + o.id + '">' + esc(o.name) + "</option>").join("");
+    roi.value = s.region || "auto";
+  }
   $("s-port").value = s.port;
   $("s-statedir").textContent = s.state_dir || "—";
 }
@@ -2110,6 +2182,7 @@ async function saveSettings() {
     log_allow: getSw("s-logallow"),
     log_max_mb: Number($("s-logmax").value),
     profile: $("s-profile").value,
+    region: $("s-region") ? $("s-region").value : "auto",
     port: Number($("s-port").value),
   };
   const btn = $("btn-save");

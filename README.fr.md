@@ -5,7 +5,7 @@
 Un garde local pour les environnements de programmation assistée par IA. Un seul client
 gratuit protège **Claude Code**, **Codex** et **Gemini CLI** sur la même machine :
 surveillance des connexions de tous les processus au niveau de l'interface réseau,
-20 contrôles d'environnement en lecture seule, et analyse du rythme d'usage des jetons.
+21 contrôles d'environnement en lecture seule, et analyse du rythme d'usage des jetons.
 
 Pyladon examine toutes les connexions sortantes au **niveau de la carte réseau** et
 attribue à chacune `allow` / `warn` / `block`. Pourquoi pas au niveau de l'adresse d'API :
@@ -31,8 +31,9 @@ trois versions (`For Claude` / `For Codex` / `For Gemini`), désormais réunies 
 |---|---|
 | Surveillance réseau | Table des connexions système, TCP + UDP, tous les processus. Aucune liste blanche par nom |
 | Trois verdicts | `allow` / `warn` / `block`. Une autorisation porte toujours une raison : boucle locale, réseau local, proxy local, prise en charge par le TUN, ou proxy inactif |
-| Contrôle d'environnement | 20 vérifications en lecture seule, cinq groupes, chacune rattachée à la couche d'isolement qui la supprimerait (L0–L3) |
+| Contrôle d'environnement | 21 vérifications en lecture seule, cinq groupes, chacune rattachée à la couche d'isolement qui la supprimerait (L0–L3) |
 | Analyse comportementale | Jetons par heure locale, fenêtre de pointe de 3 heures, cohérence avec le rythme de la région |
+| Référence régionale | Déclare le pays du compte ; fuseau, langue et heures d'activité sont comparés à cette région |
 | Gel de processus | Gele le sujet concerné sur les règles graves ; libération en un clic |
 
 ## Installation
@@ -73,6 +74,23 @@ Rien n'est proxifié, transféré ni tunnellisé. Pyladon ne touche ni à
 - **Block** — règle grave déclenchée et coupure automatique activée. Sans droits
   administrateur, l'action se réduit à une entrée de journal, et l'interface le dit.
 
+## Référence régionale
+
+Chaque contrôle a besoin d'un référentiel : à quoi ressemble un utilisateur normal de ce
+pays. Choisissez une région cible dans les réglages (11 régions), ou laissez `auto` pour
+déduire du fuseau horaire du système.
+
+La comparaison est volontairement simple : le décalage horaire doit appartenir à la
+région (les États-Unis en acceptent sept), la langue du système doit être l'une de ses
+langues courantes, et l'échec des deux à la fois est un constat grave, pas un simple
+avertissement.
+
+L'analyse comportementale utilise la même référence, mais convertit les horodatages dans
+**l'heure locale de la région** avant de les répartir. Déclarer les États-Unis en
+travaillant à 14:00 UTC+8 correspond à 01:00 à New York — c'est ce que voit la plateforme.
+
+`auto` n'est qu'une déduction : l'interface indique toujours « manuel » ou « déduit ».
+
 ## Confidentialité
 
 Tout s'exécute localement : aucun compte, aucun point de télémétrie, aucun envoi. Le
@@ -89,7 +107,7 @@ de session locaux ; il n'écrit que son propre journal sous `%APPDATA%\pyladon`.
 ## Documentation
 
 Les notes techniques complètes — architecture, machine à états, classification des fuites,
-les 20 contrôles, le modèle d'isolement, le packaging — sont en chinois :
+les 21 contrôles, le modèle d'isolement, le packaging — sont en chinois :
 [README.zh-CN.md](README.zh-CN.md).
 
 ## Licence

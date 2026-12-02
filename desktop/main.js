@@ -106,7 +106,7 @@ function createWindow() {
   if (win && !win.isDestroyed()) { showWindow(); return; }
   win = new BrowserWindow({
     width: 1280, height: 880, minWidth: 1040, minHeight: 700,
-    title: 'Pyladon For Claude',
+    title: 'Pyladon Guard',
     backgroundColor: '#f5f5f5',
     frame: false,
     show: false,
@@ -169,8 +169,8 @@ function runSmoke() {
 function setTrayState(state) {
   if (!tray) return;
   tray.setToolTip(state === 'on'
-    ? 'Pyladon For Claude · 监测中'
-    : 'Pyladon For Claude · 已停止');
+    ? 'Pyladon Guard · 监测中'
+    : 'Pyladon Guard · 已停止');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: state === 'on' ? '监测中' : '已停止', enabled: false },
     { type: 'separator' },

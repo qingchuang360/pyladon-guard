@@ -4,7 +4,7 @@
 
 A local guard for AI coding environments. One free client protects **Claude Code**,
 **Codex** and **Gemini CLI** on the same machine: NIC-level monitoring of every
-process connection, 20 read-only environment checks, and token-usage rhythm analysis.
+process connection, 21 read-only environment checks, and token-usage rhythm analysis.
 
 Pyladon inspects all outbound connections at the **network interface layer** and labels
 each one `allow` / `warn` / `block`. Why not at the API-address layer: Claude Code does
@@ -29,8 +29,9 @@ separate builds (`For Claude` / `For Codex` / `For Gemini`) and is now shipped a
 |---|---|
 | NIC-level monitoring | Reads the system connection table, TCP + UDP, every process. No process-name allowlist |
 | Three verdicts | `allow` / `warn` / `block`. An allow always carries a reason: loopback, LAN, local proxy, TUN takeover, or proxy off |
-| Environment self-check | 20 read-only checks in five groups, each tagged with the isolation layer that would remove it (L0–L3) |
+| Environment self-check | 21 read-only checks in five groups, each tagged with the isolation layer that would remove it (L0–L3) |
 | Behaviour analytics | Token usage by local hour, 3-hour peak window, consistency with the regional daily rhythm |
+| Region baseline | Declares which country the account belongs to; timezone, language and active hours are compared against that region |
 | Process freeze | Freezes the matching subject on high-severity rules; one click to release |
 
 ## Install
@@ -71,6 +72,25 @@ Nothing is proxied, forwarded or tunnelled. Pyladon does not touch
 - **Block** — matched a high-severity rule and automatic disconnect is enabled. Without
   administrator rights it degrades to a log entry, and the UI says so.
 
+## Region baseline
+
+Every check needs a reference: what a normal user in that country looks like. Pick a
+target region in Settings (11 regions), or leave it on `auto` to infer from the system
+timezone.
+
+The comparison is deliberately blunt:
+
+- timezone offset must fall inside the region (the US accepts seven zones)
+- system language must be one of the region's common languages
+- failing both at once is a high-severity finding, not an advisory
+
+Behaviour analytics uses the same baseline, but converts timestamps to the **region's
+local time** before bucketing. If you declare the US while working at 14:00 UTC+8, that
+is 01:00 Eastern — which is what the platform sees, and what the report should say.
+
+`auto` is only an inference. The UI labels every result as "manual" or "inferred" so an
+inferred baseline is never mistaken for a declared one.
+
 ## Privacy
 
 Everything runs locally. There is no account, no telemetry endpoint, no upload path.
@@ -86,7 +106,7 @@ records; it writes only its own log under `%APPDATA%\pyladon`.
 
 ## Documentation
 
-The full technical notes — architecture, state machine, leak classification, the 20 check
+The full technical notes — architecture, state machine, leak classification, the 21 check
 definitions, the isolation model and the packaging details — are currently written in
 Chinese: [README.zh-CN.md](README.zh-CN.md).
 

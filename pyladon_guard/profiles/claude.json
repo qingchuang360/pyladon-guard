@@ -1,6 +1,6 @@
 {
   "id": "claude",
-  "display": "Pyladon For Claude",
+  "display": "Claude Code",
   "short": "Claude",
   "vendor": "Anthropic",
   "tagline": "本地流量守卫 · 数据不出本机",

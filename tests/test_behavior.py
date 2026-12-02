@@ -16,7 +16,10 @@ def _hourly(values):
              "cw": 0, "cr": 0} for h, v in enumerate(values)]
 
 
-CN = B.REGIONS["cn"]
+from pyladon_guard import regions as R
+
+_CN = R.get("cn")
+CN = {"work": _CN.work, "lunch": _CN.lunch, "sleep": _CN.sleep}
 
 
 class TimeParse(unittest.TestCase):
@@ -87,6 +90,59 @@ class Judge(unittest.TestCase):
         self.assertEqual(r["verdict"], "无数据")
 
 
+class RegionShift(unittest.TestCase):
+    """声明地区决定"当地几点"，这是防封判据的核心。"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self._old = P.DIR
+        P.DIR = root
+        B.clear_cache()
+        (root / "claude.json").write_text(json.dumps({
+            "id": "claude", "display": "Pyladon Guard", "short": "Claude",
+            "config_dir": str(root / "claude"),
+            "usage": {"format": "claude", "sources": ["./projects/**/*.jsonl"]},
+        }), encoding="utf-8")
+        d = root / "claude" / "projects" / "p"
+        d.mkdir(parents=True)
+        # 本地 UTC+8 的 13:00，即 UTC 05:00
+        rows = [{
+            "type": "assistant", "sessionId": "s", "timestamp": "2026-12-02T05:00:00Z",
+            "message": {"usage": {"input_tokens": 100, "output_tokens": 50}},
+        }]
+        (d / "a.jsonl").write_text(
+            "\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+
+    def tearDown(self):
+        P.DIR = self._old
+        B.clear_cache()
+        self.tmp.cleanup()
+
+    def _fixed_now(self):
+        from datetime import datetime, timedelta, timezone
+        return datetime(2026, 12, 2, 6, 0, tzinfo=timezone(timedelta(hours=8)))
+
+    def test_us_rebuckets_to_local_night(self):
+        out = B.report("claude", 7, "us", now=self._fixed_now(), use_cache=False)
+        hours = [h["h"] for h in out["hourly"] if h["total"]]
+        self.assertEqual(hours, [0])          # 美东 UTC-5，05:00Z = 00:00
+        self.assertLess(out["rhythm"]["score"], 70)
+        self.assertIn("late_night", out["rhythm"]["flags"])
+
+    def test_same_event_ok_for_japan(self):
+        out = B.report("claude", 7, "jp", now=self._fixed_now(), use_cache=False)
+        hours = [h["h"] for h in out["hourly"] if h["total"]]
+        self.assertEqual(hours, [14])         # 日本 UTC+9，05:00Z = 14:00
+        self.assertGreaterEqual(out["rhythm"]["score"], 70)
+
+    def test_region_reported_in_payload(self):
+        out = B.report("claude", 7, "us", now=self._fixed_now(), use_cache=False)
+        self.assertEqual(out["region"]["id"], "us")
+        self.assertEqual(out["region"]["source"], "user")
+        self.assertEqual(out["tz"]["target_offset"], -5)
+
+
 class EndToEnd(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -102,7 +158,7 @@ class EndToEnd(unittest.TestCase):
         self.tmp.cleanup()
 
     def _profile(self, pid, usage, extra=None):
-        data = {"id": pid, "display": f"Pyladon For {pid.title()}", "short": pid,
+        data = {"id": pid, "display": pid.title(), "short": pid,
                 "config_dir": str(self.root / pid), "usage": usage}
         data.update(extra or {})
         (self.root / f"{pid}.json").write_text(

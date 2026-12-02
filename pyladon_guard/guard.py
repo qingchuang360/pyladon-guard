@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import time
+from datetime import datetime
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -44,6 +45,7 @@ def escalatable_findings(findings, enforce: bool = True):
 @dataclass
 class Config:
     profile: str = "claude"
+    region: str = "auto"            # 地区基线：auto = 按本机时区推断
     monitor_enabled: bool = True   # 实时监测总开关：关掉即不采集、不判定、不断开
     scan_interval: float = 1.0     # 连接扫描节奏，独立于 interval
     enforce_conn: bool = True      # 对「拦截」结论的连接直接断开
@@ -105,6 +107,8 @@ class Guard:
         else:
             jpath = None
         self.profile = profiles.load(cfg.profile)
+        self.region, self.region_source = None, "auto"
+        self._resolve_region()
         self.journal = Journal(jpath, enabled=cfg.log_enabled,
                                max_bytes=cfg.log_max_mb * 1024 * 1024)
         self.notifier = Notifier(enabled=cfg.notify, journal=self.journal)
@@ -368,7 +372,9 @@ class Guard:
         state = self.last_net or netmode.probe()   # 手动触发时也要有状态
         if self.last_net is None:
             self.last_net = state
-        results = C.run_all(state, profile=self.profile)
+        results = C.run_all(state, profile=self.profile,
+                            region=self.region,
+                            region_source=self.region_source)
         worst = C.worst(results)
         sc = C.score(results)
         res = {"at": int(time.time()), "results": results,
@@ -377,6 +383,11 @@ class Guard:
                "priority": C.priority(results),
                "coverage": C.coverage(results),
                "groups": C.group_summary(results),
+               "region": {"id": self.region.id, "name": self.region.name,
+                          "short": self.region.short,
+                          "source": self.region_source,
+                          "utc": list(self.region.utc),
+                          "tip": self.region.tip},
                "manual": [{"cat": c, "name": n} for c, n in C.MANUAL]}
         self.last_selfcheck = res
 
@@ -470,15 +481,29 @@ class Guard:
         self.settings = settings
         self.cfg = settings.to_config()
         self.profile = profiles.load(self.cfg.profile)
+        self._resolve_region()
         self.notifier.enabled = self.cfg.notify
         self.journal.enabled = self.cfg.log_enabled
         self.journal.max_bytes = self.cfg.log_max_mb * 1024 * 1024
         cur = asdict(settings)
         changed = [k for k, v in cur.items() if prev.get(k) != v]
+        # 基准变了，旧结论作废：让界面重新跑一次，而不是拿旧地区的结果充数
+        if any(k in changed for k in ("region", "profile")):
+            self.last_selfcheck = {"at": 0, "results": [], "worst": "unknown"}
+            self._selfcheck_seen = {}
         return {
             "changed": changed,
             "restart_required": [k for k in changed if k in RESTART_FIELDS],
         }
+
+    def _resolve_region(self) -> None:
+        """声明地区优先，未指定就按本机时区推断（来源要如实标出）。"""
+        from . import regions as _regions
+        off = datetime.now().astimezone().utcoffset()
+        offh = (off.total_seconds() / 3600.0) if off else 0.0
+        tzname = time.tzname[0] if time.tzname else ""
+        self.region, self.region_source = _regions.resolve(
+            self.cfg.region, offh, tzname)
 
     # ---------- 状态查询 / 解除 ----------
     def status(self) -> dict:
@@ -508,6 +533,10 @@ class Guard:
                 "short": self.profile.short, "tagline": self.profile.tagline,
                 "vendor": self.profile.vendor}
         scope = {"profile": prof,
+                 "region": {"id": self.region.id, "name": self.region.name,
+                            "short": self.region.short,
+                            "source": self.region_source,
+                            "utc": list(self.region.utc)},
                  "scope": "all",
                  "monitor_enabled": self.cfg.monitor_enabled,
                  "selfcheck_enabled": self.cfg.selfcheck_enabled,

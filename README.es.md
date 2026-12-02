@@ -4,7 +4,7 @@
 
 Un guardián local para entornos de programación con IA. Un solo cliente gratuito protege
 **Claude Code**, **Codex** y **Gemini CLI** en la misma máquina: monitorización de las
-conexiones de todos los procesos a nivel de interfaz de red, 20 comprobaciones de entorno
+conexiones de todos los procesos a nivel de interfaz de red, 21 comprobaciones de entorno
 en solo lectura y análisis del ritmo de uso de tokens.
 
 Pyladon inspecciona todas las conexiones salientes a **nivel de tarjeta de red** y etiqueta
@@ -30,8 +30,9 @@ versiones (`For Claude` / `For Codex` / `For Gemini`) y ahora se distribuye como
 |---|---|
 | Monitorización de red | Tabla de conexiones del sistema, TCP + UDP, todos los procesos. Sin lista blanca por nombre |
 | Tres veredictos | `allow` / `warn` / `block`. Un permiso siempre lleva motivo: loopback, red local, proxy local, captura por TUN o proxy desactivado |
-| Comprobación de entorno | 20 comprobaciones en solo lectura, cinco grupos, cada una asociada a la capa de aislamiento que la eliminaría (L0–L3) |
+| Comprobación de entorno | 21 comprobaciones en solo lectura, cinco grupos, cada una asociada a la capa de aislamiento que la eliminaría (L0–L3) |
 | Análisis de comportamiento | Tokens por hora local, ventana de pico de 3 horas, coherencia con el ritmo de la región |
+| Referencia regional | Declara el país de la cuenta; zona horaria, idioma y horas de actividad se comparan con esa región |
 | Congelación de procesos | Congela el sujeto implicado ante reglas graves; liberación con un clic |
 
 ## Instalación
@@ -72,6 +73,22 @@ No se proxifica, reenvía ni tuneliza nada. Pyladon no toca `ANTHROPIC_BASE_URL`
 - **Block** — regla grave activada y corte automático habilitado. Sin permisos de
   administrador se reduce a un registro, y la interfaz lo indica.
 
+## Referencia regional
+
+Toda comprobación necesita una referencia: cómo es un usuario normal de ese país. Elija
+una región objetivo en Ajustes (11 regiones), o deje `auto` para deducirla de la zona
+horaria del sistema.
+
+La comparación es deliberadamente simple: el desfase horario debe pertenecer a la región
+(EE. UU. admite siete zonas), el idioma del sistema debe ser uno de los habituales, y
+fallar en ambos a la vez es un hallazgo grave, no un aviso.
+
+El análisis de comportamiento usa la misma referencia, pero convierte las marcas de
+tiempo a la **hora local de la región** antes de agruparlas. Declarar EE. UU. trabajando
+a las 14:00 UTC+8 equivale a la 01:00 en Nueva York: eso es lo que ve la plataforma.
+
+`auto` es solo una deducción; la interfaz siempre indica «manual» o «deducido».
+
 ## Privacidad
 
 Todo se ejecuta en local: sin cuenta, sin punto de telemetría, sin envío alguno. El cliente
@@ -88,7 +105,7 @@ locales; solo escribe su propio registro en `%APPDATA%\pyladon`.
 ## Documentación
 
 Las notas técnicas completas — arquitectura, máquina de estados, clasificación de fugas,
-las 20 comprobaciones, el modelo de aislamiento y el empaquetado — están en chino:
+las 21 comprobaciones, el modelo de aislamiento y el empaquetado — están en chino:
 [README.zh-CN.md](README.zh-CN.md).
 
 ## Licencia

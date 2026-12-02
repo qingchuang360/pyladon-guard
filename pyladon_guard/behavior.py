@@ -25,16 +25,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from . import profiles
-
-# 各地区作息（本地时间）：工作窗、午休、睡眠（跨零点的用 end<start 表示）
-REGIONS = {
-    "cn": {"label": "中国标准时间", "work": (9, 18), "lunch": (12, 14), "sleep": (23, 7)},
-    "jp": {"label": "日本标准时间", "work": (9, 18), "lunch": (12, 13), "sleep": (24, 7)},
-    "kr": {"label": "韩国标准时间", "work": (9, 18), "lunch": (12, 13), "sleep": (24, 7)},
-    "eu": {"label": "欧洲时间", "work": (9, 18), "lunch": (12, 13), "sleep": (23, 7)},
-    "us": {"label": "北美时间", "work": (8, 17), "lunch": (12, 13), "sleep": (23, 7)},
-    "generic": {"label": "通用作息", "work": (9, 18), "lunch": (12, 13), "sleep": (23, 7)},
-}
+from . import regions as _R
 
 PEAK_WINDOW = 3          # 高峰判定窗口（小时）
 MIN_EVENTS = 10          # 少于这个数只做展示，结论标注样本偏少
@@ -45,36 +36,11 @@ _cache: dict[str, tuple[float, dict]] = {}
 
 
 # ---------------- 时区与地区 ----------------
-def local_tz() -> timezone:
+def local_tz():
     return datetime.now().astimezone().tzinfo or timezone.utc
 
 
-def region_of(tzname: str, utc_offset_h: float) -> tuple[str, dict]:
-    n = (tzname or "").lower()
-    if any(k in n for k in ("china", "中国", "shanghai", "上海", "台北", "taipei",
-                            "hong kong", "香港", "singapore", "新加坡")):
-        return "cn", REGIONS["cn"]
-    if any(k in n for k in ("tokyo", "japan", "日本")):
-        return "jp", REGIONS["jp"]
-    if any(k in n for k in ("korea", "seoul", "韩国", "首尔")):
-        return "kr", REGIONS["kr"]
-    if any(k in n for k in ("europe", "london", "berlin", "paris", "欧洲")):
-        return "eu", REGIONS["eu"]
-    if any(k in n for k in ("pacific", "mountain", "central standard",
-                            "eastern", "america", "美国")):
-        return "us", REGIONS["us"]
-    if utc_offset_h in (8.0,):
-        return "cn", REGIONS["cn"]
-    if utc_offset_h in (9.0,):
-        return "jp", REGIONS["jp"]
-    if 0.0 <= utc_offset_h <= 3.0:
-        return "eu", REGIONS["eu"]
-    if -10.0 <= utc_offset_h <= -4.0:
-        return "us", REGIONS["us"]
-    return "generic", REGIONS["generic"]
-
-
-def _offset_hours(tz: timezone, now: datetime) -> float:
+def _offset_hours(tz, now: datetime) -> float:
     try:
         return now.astimezone(tz).utcoffset().total_seconds() / 3600.0
     except Exception:
@@ -300,8 +266,8 @@ def _hour_list(reg: dict) -> set[int]:
     return span(*reg["work"])
 
 
-def aggregate(collected: dict) -> dict:
-    tz = local_tz()
+def aggregate(collected: dict, region_id: str = "auto") -> dict:
+    base_tz = local_tz()          # 本机时区，只用于展示与偏差对比
     now = collected["now"]
     hourly = [{"h": h, "in": 0, "out": 0, "cw": 0, "cr": 0, "total": 0,
                "calls": 0} for h in range(24)]
@@ -310,8 +276,14 @@ def aggregate(collected: dict) -> dict:
     tot = {"in": 0, "out": 0, "cw": 0, "cr": 0}
     models: dict[str, int] = {}
 
+    # 关键：按「声明地区的当地时间」分桶。声明美国却在北京时间白天活跃，
+    # 换算过去就是当地的凌晨 —— 这正是平台会看到的形态。
+    reg_obj, _src = _R.resolve(region_id, _offset_hours(base_tz, now),
+                              now.tzname() or "")
+    target_tz = timezone(timedelta(hours=_R.primary_offset(reg_obj)))
+
     for ev in collected["events"]:
-        local = ev["ts"].astimezone(tz)
+        local = ev["ts"].astimezone(target_tz)
         h = local.hour
         row = hourly[h]
         row["in"] += ev["in"]
@@ -345,7 +317,12 @@ def aggregate(collected: dict) -> dict:
         series.append(it)
 
     tzname = now.tzname() or ""
-    rid, reg = region_of(tzname, _offset_hours(tz, now))
+    reg, src = reg_obj, _src
+    region_dict = {"work": reg.work, "lunch": reg.lunch, "sleep": reg.sleep,
+                   "name": reg.name, "label": reg.name,
+                   "id": reg.id, "short": reg.short,
+                   "source": src, "utc": list(reg.utc),
+                   "tip": reg.tip}
 
     return {
         "hourly": hourly,
@@ -358,9 +335,10 @@ def aggregate(collected: dict) -> dict:
             "days_active": sum(1 for d in series if d["total"]),
         },
         "models": sorted(models.items(), key=lambda kv: -kv[1])[:4],
-        "tz": {"name": tzname, "region": rid, "label": reg["label"],
-               "offset": _offset_hours(tz, now)},
-        "region": reg,
+        "tz": {"name": tzname, "region": reg.id, "label": reg.name,
+               "offset": _offset_hours(base_tz, now),
+               "target_offset": _R.primary_offset(reg)},
+        "region": region_dict,
     }
 
 
@@ -477,17 +455,19 @@ def judge(hourly: list[dict], region: dict, total: int) -> dict:
 
 # ---------------- 对外 ----------------
 def report(profile_id: str = "claude", days: int = 30,
-           now: datetime | None = None, use_cache: bool = True) -> dict:
+           region_id: str = "auto", now: datetime | None = None,
+           use_cache: bool = True) -> dict:
     pid = (profile_id or "claude").strip().lower()
     days = max(1, min(int(days or 30), 365))
-    key = f"{pid}:{days}"
+    region_id = (region_id or "auto").strip().lower()
+    key = f"{pid}:{days}:{region_id}"
     if use_cache and now is None:
         hit = _cache.get(key)
         if hit and time.monotonic() - hit[0] < CACHE_TTL:
             return hit[1]
 
     col = collect(pid, days, now)
-    agg = aggregate(col)
+    agg = aggregate(col, region_id)
     judge_ = judge(agg["hourly"], agg["region"], agg["totals"]["total"])
     prof = col["profile"]
 
@@ -511,6 +491,7 @@ def report(profile_id: str = "claude", days: int = 30,
         "daily": agg["daily"],
         "models": [{"name": n, "total": t} for n, t in agg["models"]],
         "tz": agg["tz"],
+        "region": agg["region"],
         "rhythm": judge_,
         "window": {"work": agg["region"]["work"],
                    "lunch": agg["region"]["lunch"],

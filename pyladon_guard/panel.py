@@ -267,8 +267,9 @@ class _Handler(BaseHTTPRequestHandler):
                 days = int((qs.get("days") or ["30"])[0])
             except (TypeError, ValueError):
                 days = 30
+            region_id = getattr(settings, "region", "auto") if settings else "auto"
             try:
-                payload = behavior.report(pid, days)
+                payload = behavior.report(pid, days, region_id)
             except Exception as e:      # 单端数据损坏不应拖垮整页
                 payload = {"available": False, "totals": {}, "hourly": [],
                            "daily": [], "rhythm": {"peak": {}, "flags": []},

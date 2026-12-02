@@ -61,7 +61,7 @@ def load(profile_id: str = DEFAULT_ID) -> Profile:
 
     if not raw:
         raw = {
-            "id": DEFAULT_ID, "display": "Pyladon For Claude",
+            "id": DEFAULT_ID, "display": "Claude Code",
             "short": "Claude", "vendor": "Anthropic",
             "tagline": "本地流量守卫 · 数据不出本机",
             "cli": "claude", "config_dir": "~/.claude",
@@ -78,7 +78,7 @@ def load(profile_id: str = DEFAULT_ID) -> Profile:
 
     return Profile(
         id=str(raw.get("id") or pid),
-        display=str(raw.get("display") or f"Pyladon For {pid.title()}"),
+        display=str(raw.get("display") or pid.title()),
         short=str(raw.get("short") or pid.title()),
         vendor=str(raw.get("vendor") or ""),
         tagline=str(raw.get("tagline") or "本地流量守卫"),

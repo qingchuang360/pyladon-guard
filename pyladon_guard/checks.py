@@ -24,6 +24,7 @@ from pathlib import Path
 
 from . import leaks as L
 from . import profiles
+from . import regions
 from .netmode import MODE_OFF, MODE_TUN, MODE_TUN_PROXY, NetState
 from .platform import current as _platform
 
@@ -97,6 +98,9 @@ class Ctx:
     extra: dict = field(default_factory=dict)
     profile: profiles.Profile = field(
         default_factory=lambda: profiles.load(profiles.DEFAULT_ID))
+    # 地区基线：由 Guard 按设置解析后传入；为 None 时按本机推断
+    region: regions.Region | None = None
+    region_source: str = "auto"
 
 
 # ---------------- 工具 ----------------
@@ -153,6 +157,17 @@ def _client_settings(profile: profiles.Profile) -> tuple[dict, Path | None]:
         if isinstance(data, dict):
             return data, p
     return {}, None
+
+
+def _utc_offset() -> float:
+    """当前 UTC 偏移（含夏令时），保留一位小数。"""
+    from datetime import datetime
+    off = datetime.now().astimezone().utcoffset()
+    return round(off.total_seconds() / 3600.0, 1) if off else 0.0
+
+
+def _fmt_utc(h: float) -> str:
+    return f"UTC{h:+g}" if h else "UTC+0"
 
 
 def _locale_name() -> str:
@@ -234,6 +249,37 @@ def check_hosts(c: Ctx) -> tuple:
 
 # ---------------- L2 环境指纹 ----------------
 
+def check_region(c: Ctx) -> tuple:
+    """声明地区 vs 本机事实：时区先对齐，时区与语言同时偏离才算高风险。
+
+    这一项是「防封」的主判据：平台不看你说自己在哪里，只看环境事实。
+    """
+    r = c.region
+    if r is None:
+        r, src = regions.infer(_utc_offset(), _tz_name())
+        c.region, c.region_source = r, "auto"
+    off = _utc_offset()
+    tz_ok = regions.tz_match(r, off)
+    try:
+        loc = _locale_name()
+    except Exception:
+        loc = ""
+    lang_ok = regions.lang_match(r, loc) if loc else True
+    src_txt = "手动设定" if c.region_source == "user" else "按本机推断"
+    utc_txt = (_fmt_utc(r.utc[0]) if len(r.utc) == 1
+               else f"{_fmt_utc(min(r.utc))}…{_fmt_utc(max(r.utc))}")
+    base = f"基准 {r.name}（{utc_txt}）· 本机 {_fmt_utc(off)}"
+    if tz_ok and lang_ok:
+        return OK, base + f"（{src_txt}）", ""
+    if not tz_ok and not lang_ok:
+        return RISK, base + f"，时区与系统语言都不符合（{src_txt}）", \
+            "时区、语言、出口应指向同一地区。三者不一致时，只改代理是没用的"
+    if not tz_ok:
+        return WARN, base + f"，时区不符合（{src_txt}）", r.tip
+    return WARN, base + f"，系统语言 {loc or '未知'} 不是该地区常用语言", \
+        f"{r.name}常用语言：{'/'.join(r.langs)}；语言与地区不一致是常见矛盾信号"
+
+
 def check_tz(c: Ctx) -> tuple:
     """时区名、UTC 偏移、进程级 TZ 三者是否自洽。"""
     tz = _tz_name()
@@ -257,6 +303,12 @@ def check_lang(c: Ctx) -> tuple:
         loc = ""
     if not loc:
         return UNKNOWN, "读不到系统 locale", ""
+    r = c.region
+    if r is not None:
+        if regions.lang_match(r, loc):
+            return OK, f"locale {loc}，符合 {r.short} 常用语言", ""
+        return WARN, f"locale {loc}，{r.name}常用 {'/'.join(r.langs)}", \
+            "系统语言与声明地区不一致；改成当地语言能减少环境矛盾"
     lang = loc.split("-")[0].lower()
     tz = _tz_name().lower()
     cn_tz = any(k in tz for k in ("china", "shanghai", "chongqing", "urumqi"))
@@ -597,6 +649,9 @@ CHECKS = [
      "fn": check_auto},
 
     # —— 区域与时间（L2 / L3）——
+    {"id": "region", "cat": "l2", "group": "locale", "nature": "risk",
+     "name": "地区与声明一致性", "w": 9, "iso": "L0", "surface": "locale",
+     "fn": check_region},
     {"id": "tz", "cat": "l2", "group": "locale", "nature": "risk",
      "name": "时区自洽", "w": 6, "iso": "L2", "surface": "locale",
      "fn": check_tz},
@@ -646,9 +701,12 @@ MANUAL = [
 
 
 def run_all(state: NetState | None = None, timeout: float = 5.0,
-            profile: profiles.Profile | None = None) -> list[dict]:
+            profile: profiles.Profile | None = None,
+            region: regions.Region | None = None,
+            region_source: str = "auto") -> list[dict]:
     prof = profile or profiles.load(profiles.DEFAULT_ID)
-    ctx = Ctx(state=state, timeout=timeout, profile=prof)
+    ctx = Ctx(state=state, timeout=timeout, profile=prof,
+              region=region, region_source=region_source)
     out = []
     for item in CHECKS:
         try:

@@ -100,7 +100,8 @@ class RpcServer:
                 days = int(params.get("days") or 30)
             except (TypeError, ValueError):
                 days = 30
-            return behavior.report(pid, days)
+            region_id = getattr(settings, "region", "auto") if settings else "auto"
+            return behavior.report(pid, days, region_id)
 
         if route == "release":
             key = str((body or {}).get("key") or "")
