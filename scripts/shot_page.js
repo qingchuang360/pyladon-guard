@@ -7,7 +7,7 @@ const http = require("http");
 const path = require("path");
 
 const CHROME = "C:/Users/iwush/AppData/Local/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-win64/chrome-headless-shell.exe";
-const [url, out, sel, wArg, hArg] = process.argv.slice(2);
+const [url, out, sel, wArg, hArg, clickSel] = process.argv.slice(2);
 const W = Number(wArg || 1180), H = Number(hArg || 1500);
 const PORT = 9334;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -54,6 +54,7 @@ const getJSON = (u) => new Promise((res, rej) => {
   await send("Page.enable");
   await send("Network.enable");
   await send("Network.setCacheDisabled", { cacheDisabled: true });   // 静态站改样式后必须关缓存
+  await send("Page.reload", { ignoreCache: true });                  // 首次加载可能已用缓存，强制重取
   await send("Emulation.setDeviceMetricsOverride",
     { width: W, height: H, deviceScaleFactor: 1.5, mobile: false });
   await sleep(1200);
@@ -62,6 +63,11 @@ const getJSON = (u) => new Promise((res, rej) => {
     await js(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});
       if(e) e.scrollIntoView({block:'start'}); return !!e;})()`);
     await sleep(600);
+  }
+  if (clickSel) {
+    await js(`(()=>{const e=document.querySelector(${JSON.stringify(clickSel)});
+      if(e) e.click(); return !!e;})()`);
+    await sleep(450);
   }
   // 等图片解码完
   await js(`Promise.all([...document.images].map(i=>i.complete?1:new Promise(r=>{

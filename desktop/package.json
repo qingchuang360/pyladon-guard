@@ -1,6 +1,6 @@
 {
   "name": "pyladon-desktop",
-  "version": "0.4.0",
+  "version": "0.11.2",
   "private": true,
   "description": "Pyladon Guard 桌面壳",
   "main": "main.js",
@@ -33,11 +33,8 @@
         ]
       },
       {
-        "from": "../dist",
-        "to": "sidecar",
-        "filter": [
-          "**/*"
-        ]
+        "from": "../dist/pyladon-guard",
+        "to": "sidecar"
       }
     ],
     "win": {
@@ -45,7 +42,7 @@
         "nsis",
         "portable"
       ],
-      "artifactName": "Pyladon-Setup-${version}-${arch}.${ext}",
+      "artifactName": "Pyladon-Guard-${version}-win-${arch}.${ext}",
       "signAndEditExecutable": false
     },
     "nsis": {
@@ -53,8 +50,9 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "deleteAppDataOnUninstall": false,
-      "shortcutName": "Pyladon For Claude"
+      "shortcutName": "Pyladon Guard"
     },
-    "shortcutName": "Pyladon Guard"
-  }
+    "artifactName": "Pyladon-Guard-${version}-win-${arch}.${ext}"
+  },
+  "author": "Pyladon"
 }

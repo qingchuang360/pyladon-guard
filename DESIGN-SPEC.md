@@ -422,10 +422,21 @@ SMOKE_OK {"title":"Pyladon","domNodes":11,"backend":true,"sidecar":true}
 规则：**页面容器 id 与控件 id 不得同名**。容器统一 `s-<route>`，控件统一 `s-<field>`
 （自检开关已改为 `s-autocheck`）。
 
-### 12.4 每次启动重打包
+### 12.4 启动入口（v0.11.2 修正）
 
-`ensure_built.py --force` 被 `启动.bat` 调用，无条件重打后再启动该 exe。
-约 20~40 秒；`PYLADON_SKIP_BUILD=1` 可跳过。
+早期 `启动.bat` 直接运行 `pyladon-guard.exe`，而不带参数的 exe 走的是 `--serve`
+分支——会 `webbrowser.open()` 打开面板，产品形态变成了"网页应用"。
+这与"客户端"的决策相反。
+
+现在 `启动.bat` 启动的是 `desktop/`（Electron 壳）：`spawn exe --rpc` + `loadFile`，
+不占端口、不开浏览器。副作用是不必每次重打包——客户端直接跑源码，
+改完即生效，比"打包 20~40 秒再启动"快。
+
+另外一个坑：宿主环境若带 `ELECTRON_RUN_AS_NODE=1`（不少 Electron 应用会设），
+`electron.exe` 会退化成纯 Node，报 `Cannot read properties of undefined`。
+启动脚本里显式 `set ELECTRON_RUN_AS_NODE=` 清掉。
+
+发布时仍用 `scripts/build_sidecar.py` + `cd desktop && npm run dist:win`。
 
 ---
 

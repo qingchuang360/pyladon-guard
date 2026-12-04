@@ -4,9 +4,13 @@ setlocal
 cd /d "%~dp0"
 
 echo.
-echo   Pyladon
+echo   Pyladon Guard
 echo   ----------------------------------------
 echo.
+
+rem Electron 应用在某些宿主的终端里启动时会继承 ELECTRON_RUN_AS_NODE=1，
+rem 导致 electron.exe 以纯 Node 模式运行（没有窗口，直接报 app is undefined）
+set ELECTRON_RUN_AS_NODE=
 
 where python >nul 2>nul
 if errorlevel 1 (
@@ -22,26 +26,23 @@ if errorlevel 1 (
   python -m pip install psutil --quiet
 )
 
-if not "%PYLADON_SKIP_BUILD%"=="1" (
-  echo   [*] 打包 exe（每次启动都重打，确保跑的就是当前代码）
-  python scripts\ensure_built.py --force
-) else (
-  echo   [=] 已跳过打包（PYLADON_SKIP_BUILD=1）
+set "ELECTRON=desktop\node_modules\electron\dist\electron.exe"
+if not exist "%ELECTRON%" (
+  echo   [!] 缺少桌面运行时 desktop\node_modules。
+  echo       请在该目录执行一次： cd desktop ^&^& npm install
+  echo.
+  pause
+  exit /b 1
 )
 
+echo   [=] 客户端模式：界面走本地文件 + stdio，不占端口、不打开浏览器
+echo   [=] 直接运行源码，改动立即生效，不需要每次重新打包 exe
 echo.
-set "EXE=dist\pyladon-guard\pyladon-guard.exe"
-if exist "%EXE%" (
-  echo   [*] 启动打包版：%EXE%
-  echo       关掉本窗口即停止监测。
-  echo.
-  "%EXE%"
-) else (
-  echo   [!] 没有可用的 exe，直接跑源码（改动即时生效）。
-  echo.
-  python -m pyladon_guard --serve
-)
+echo   [*] 启动中…
+echo.
+
+"%ELECTRON%" desktop
 
 echo.
-echo   已停止。
+echo   已退出。
 pause

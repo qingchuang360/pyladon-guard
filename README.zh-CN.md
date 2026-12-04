@@ -23,41 +23,46 @@ Pyladon 在**网卡层**看本机所有进程的全部对外连接，逐条给�
 
 ## 下载
 
-Windows 10 / 11（x64），绿色包约 24 MB（压缩后 9 MB），解压即用：
+Windows 10 / 11（x64），便携版**桌面客户端**，约 86 MB，双击即用：
 
 - [最新版本](https://github.com/qingchuang360/pyladon-guard/releases/latest)
-- 解压后运行 `pyladon-guard/pyladon-guard.exe`
+- 下载 `Pyladon-Guard-<版本>-win-x64.exe`，双击运行
+- 界面从本地文件加载、数据走 stdio，**不占端口、不打开浏览器**
 - 检测用普通用户即可；要自动断开连接，需以管理员运行
+- 关窗后留在托盘，右键托盘退出
 
 不需要安装程序，不注册服务，不开机自启；删掉文件夹就是卸载。
 
 ## 启动
 
-双击 `pyladon-guard\启动.bat` 即可。它会**每次都重新打包 exe 再启动它**，
-所以跑的一定是当前代码，不会出现"改了却还在跑旧包"。
+双击 `pyladon-guard\启动.bat`，起的是**桌面客户端**（Electron 壳）：界面从本地文件加载，
+数据走 stdio，不监听任何端口，也不会打开浏览器。
 
 ```
-[*] 打包 exe（每次启动都重打，确保跑的就是当前代码）
-[✓] 重新打包完成，用时 22s
-[*] 启动打包版：dist\pyladon-guard\pyladon-guard.exe
+[*] 客户端模式：界面走本地文件 + stdio，不占端口、不打开浏览器
+[*] 启动中…
 ```
 
-打包约 20~40 秒。想跳过（改前端时省时间）：
-
-```bash
-set PYLADON_SKIP_BUILD=1
-启动.bat
-```
-
-跳过时仍然启动已有的 exe；若 exe 不存在则退回源码运行。
+客户端直接运行源码（`python -m pyladon_guard --rpc`），改完立刻生效，
+不需要每次重新打包——这也是它比「先打包再跑 exe」快的地方。
 
 ### 三种方式
 
 | 你要做的事 | 用什么 | 说明 |
 |---|---|---|
-| 日常启动 | `启动.bat` | 重打包 → 启动 exe，一条龙 |
-| 客户端形态（托盘） | `cd desktop && npm start` | 托盘常驻，关窗不退出，走 IPC 不占端口 |
-| 直接跑源码 | `python -m pyladon_guard --serve` | 最快，浏览器面板 |
+| 日常使用 | `启动.bat` | 客户端形态：托盘常驻，关窗不退出，走 IPC 不占端口 |
+| 调试界面 | `cd desktop && npm start` | 与上者相同，只是能看 Electron 的日志 |
+| 调试后端 | `python -m pyladon_guard --serve` | **会打开浏览器**，只有这一种模式用端口；面板不是网关 |
+
+最后一种是开发调试用的，不是产品形态。看到浏览器被打开，说明起的是它，
+而不是客户端。
+
+### 发布打包
+
+```
+python scripts/build_sidecar.py     # 生成 dist/pyladon-guard（onedir）
+cd desktop && npm run dist:win      # 打成安装包/便携版，内含 sidecar 与 webui
+```
 
 ### 版本怎么认
 

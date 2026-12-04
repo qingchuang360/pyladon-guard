@@ -39,8 +39,10 @@ separate builds (`For Claude` / `For Codex` / `For Gemini`) and is now shipped a
 Windows 10 / 11 (x64), portable zip of about 24 MB. Extract and run — no installer,
 no service, no autostart. Delete the folder to uninstall.
 
-1. Download the latest `pyladon-guard.exe` from [Releases](https://github.com/qingchuang360/pyladon-guard/releases)
-2. Run it. The first launch performs one environment self-check (about 6 seconds)
+1. Download `Pyladon-Guard-<version>-win-x64.exe` from [Releases](https://github.com/qingchuang360/pyladon-guard/releases)
+2. Run it — a portable desktop client: the UI loads from local files and talks to the
+   Python core over stdio. **No port, no browser.** First launch performs one
+   environment self-check (about 6 seconds)
 3. Detection works as a normal user; **dropping** connections requires running as
    administrator
 
