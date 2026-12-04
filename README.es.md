@@ -2,6 +2,10 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [Français](README.fr.md) · **Español**
 
+<p align="center">
+  <img src="brand/out/banner.png" alt="Pyladon Guard · 本地 AI 环境守卫" width="860">
+</p>
+
 Un guardián local para entornos de programación con IA. Un solo cliente gratuito protege
 **Claude Code**, **Codex** y **Gemini CLI** en la misma máquina: monitorización de las
 conexiones de todos los procesos a nivel de interfaz de red, 21 comprobaciones de entorno

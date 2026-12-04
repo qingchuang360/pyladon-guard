@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Pyladon">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#f17a90"/>
+      <stop offset="0.55" stop-color="#e85d75"/>
+      <stop offset="1" stop-color="#d0405c"/>
+    </linearGradient>
+    <!-- 盾牌是实心白，中间镂空一个钥匙孔：指向「上锁 / 守卫」 -->
+    <mask id="cut">
+      <rect width="512" height="512" fill="#fff"/>
+      <circle cx="256" cy="238" r="40" fill="#000"/>
+      <path d="M244 250 V310 L234 334 H278 L268 310 V250 Z" fill="#000"/>
+    </mask>
+  </defs>
+
+  <rect width="512" height="512" rx="118" fill="url(#bg)"/>
+  <!-- 顶部内高光，避免大面积纯色发闷 -->
+  <path d="M256 92 L392 148 V266 C392 344 332 404 256 432 C180 404 120 344 120 266 V148 Z"
+        fill="#ffffff" mask="url(#cut)"/>
+</svg>

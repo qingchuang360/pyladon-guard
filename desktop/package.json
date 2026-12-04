@@ -1,6 +1,6 @@
 {
   "name": "pyladon-desktop",
-  "version": "0.11.3",
+  "version": "0.11.4",
   "private": true,
   "description": "Pyladon Guard 桌面壳",
   "main": "main.js",
@@ -22,7 +22,8 @@
     "files": [
       "main.js",
       "preload.js",
-      "package.json"
+      "package.json",
+      "assets/**/*"
     ],
     "extraResources": [
       {
@@ -43,7 +44,8 @@
         "portable"
       ],
       "artifactName": "Pyladon-Guard-${version}-win-${arch}.${ext}",
-      "signAndEditExecutable": false
+      "signAndEditExecutable": false,
+      "icon": "assets/icon.ico"
     },
     "nsis": {
       "oneClick": false,

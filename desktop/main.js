@@ -12,7 +12,18 @@ const readline = require('readline');
 const path = require('path');
 const fs = require('fs');
 
-const ICON = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mOwin9AEmIY1TCqYfhqAADG0HkQc19p6QAAAABJRU5ErkJggg==';
+// 品牌图标：窗口、任务栏、托盘共用同一份资源
+const ICON_PATH = path.join(__dirname, 'assets', 'icon.png');
+const ICON_FALLBACK = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mOwin9AEmIY1TCqYfhqAADG0HkQc19p6QAAAABJRU5ErkJggg==';
+
+function appIcon() {
+  try {
+    const img = nativeImage.createFromPath(ICON_PATH);
+    return img.isEmpty() ? nativeImage.createFromDataURL(ICON_FALLBACK) : img;
+  } catch (e) {
+    return nativeImage.createFromDataURL(ICON_FALLBACK);
+  }
+}
 
 let win = null;
 let tray = null;
@@ -108,6 +119,7 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1280, height: 880, minWidth: 1040, minHeight: 700,
     title: 'Pyladon Guard',
+    icon: appIcon(),
     backgroundColor: '#f5f5f5',
     frame: false,
     show: false,
@@ -185,7 +197,7 @@ function setTrayState(state) {
 }
 
 function createTray() {
-  tray = new Tray(nativeImage.createFromDataURL(ICON));
+  tray = new Tray(appIcon().resize({ width: 16, height: 16 }));
   tray.on('click', showWindow);
   setTrayState('off');
 }

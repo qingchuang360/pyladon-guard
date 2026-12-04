@@ -2,6 +2,10 @@
 
 [English](README.md) · **简体中文** · [Français](README.fr.md) · [Español](README.es.md)
 
+<p align="center">
+  <img src="brand/out/banner.png" alt="Pyladon Guard · 本地 AI 环境守卫" width="860">
+</p>
+
 本地 AI 环境守卫。一个免费客户端，同时保护 **Claude Code**、**Codex**、**Gemini CLI**
 三端的本机环境：网卡级监测全部进程的连接、21 项只读环境自检，以及 token 用量与作息一致性。
 
