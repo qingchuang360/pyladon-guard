@@ -78,7 +78,8 @@ function startSidecar() {
   const { exe, args } = pythonCmd();
   sidecar = spawn(exe, args, {
     cwd: path.join(__dirname, '..'),
-    env: { ...process.env, PYTHONUNBUFFERED: '1', PYLADON_NO_BROWSER: '1' },
+    env: { ...process.env, PYTHONUNBUFFERED: '1', PYLADON_NO_BROWSER: '1',
+            PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' },   // 中文经 stdio 传输必须 UTF-8
     windowsHide: true,
   });
 

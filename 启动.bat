@@ -8,6 +8,10 @@ echo   Pyladon Guard
 echo   ----------------------------------------
 echo.
 
+rem 控制台代码页与 Python 的 stdio 编码统一成 UTF-8，否则中文全是方块
+set PYTHONUTF8=1
+set PYTHONIOENCODING=utf-8
+
 rem Electron 应用在某些宿主的终端里启动时会继承 ELECTRON_RUN_AS_NODE=1，
 rem 导致 electron.exe 以纯 Node 模式运行（没有窗口，直接报 app is undefined）
 set ELECTRON_RUN_AS_NODE=

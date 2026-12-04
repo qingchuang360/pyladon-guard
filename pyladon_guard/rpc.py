@@ -18,10 +18,24 @@ import threading
 import time
 
 
+def force_utf8() -> None:
+    """Windows 上 Python 的 stdio 默认跟随系统代码页（GBK），而客户端按 UTF-8 读。
+    不统一的话，界面上所有后端返回的中文都会变成方块——静态 HTML 却正常，
+    因为那份文件本身就是 UTF-8。不能依赖启动环境是否设了 PYTHONUTF8，
+    这里直接改写三个标准流。"""
+    for name in ("stdin", "stdout", "stderr"):
+        stream = getattr(sys, name, None)
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError, OSError):
+            pass
+
+
 class RpcServer:
     """把和 HTTP 面板等价的一组能力，暴露成 stdio 调用。"""
 
     def __init__(self, guard, out=None):
+        force_utf8()
         self.guard = guard
         self.out = out or sys.stdout
         self._lock = threading.Lock()
