@@ -21,7 +21,8 @@
 brand/
 ├── icon.svg                 简化标的矢量源（盾 + 钥匙孔）
 ├── make_icons.py            生成 icon-*.png / .ico（Pillow，4x 超采样）
-├── make_og.py               生成 og.png / banner.png
+├── banner.html              README 横幅源，截 1280x320
+├── og.html                  社交分享图源，截 1280x640
 ├── out/                     已导出的资产，直接取用
 │   ├── icon-16 … 1024.png, icon.ico, favicon.ico
 │   ├── logo-primary-48 … 1024.png   蛇盘盾主标（R=4 去鳞刺）
