@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#f17a90"/>
+      <stop offset="0.55" stop-color="#e85d75"/>
+      <stop offset="1" stop-color="#d0405c"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+
+  <!-- 蛇身：从头两侧向下环抱，在底部收拢 -->
+  <g fill="none" stroke="#ffffff" stroke-width="26" stroke-linecap="round">
+    <path d="M206 214 C172 250 158 330 186 388 C208 432 232 452 256 460"/>
+    <path d="M306 214 C340 250 354 330 326 388 C304 432 280 452 256 460"/>
+  </g>
+
+  <!-- 蛇头：正面，上没有大圆眼，只留两道窄眼缝 -->
+  <path d="M256 150
+           C222 150 202 170 202 198
+           C202 224 214 244 256 258
+           C298 244 310 224 310 198
+           C310 170 290 150 256 150 Z"
+        fill="#ffffff"/>
+  <g stroke="#e85d75" stroke-width="8" stroke-linecap="round">
+    <path d="M226 192 L240 204"/>
+    <path d="M286 192 L272 204"/>
+  </g>
+
+  <!-- 蛇信：蛇最强的识别符号，末端必须分叉 -->
+  <path d="M256 258 V286" fill="none" stroke="#e85d75" stroke-width="7" stroke-linecap="round"/>
+  <path d="M256 286 L246 306 M256 286 L266 306"
+        fill="none" stroke="#e85d75" stroke-width="7" stroke-linecap="round"/>
+</svg>

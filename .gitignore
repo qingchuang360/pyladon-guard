@@ -27,3 +27,5 @@ sc_dump.json
 # 截图工具的临时浏览器配置
 docs/screenshots/**/.chrome-profile*
 docs/screenshots/**/.cp/
+brand/vector/node_modules/
+brand/vector/package-lock.json
