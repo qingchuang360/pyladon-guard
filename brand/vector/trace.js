@@ -9,8 +9,8 @@ const path = require("path");
 const Jimp = require("jimp");
 const potrace = require("potrace");
 
-const SRC = path.join(__dirname, "src-v2.png");
-const OUT = path.join(__dirname, "v2-trace.svg");
+const SRC = path.join(__dirname, "src-v3.png");
+const OUT = path.join(__dirname, "v3-trace.svg");
 
 // 判断是否属于红色块：红通道高、且明显高于绿蓝
 function isRed(r, g, b) {

@@ -2,18 +2,23 @@
 
 ## 两套标识，各有用途
 
-主标是「蛇盘盾」，由手绘稿 v2.0 矢量化后做去鳞刺处理（形态学开运算 R=4）而来：
-保留原构图，去掉蛇身两侧的细密尖刺，使放大后不再显"碎"。
-它在 128px 以下仍会糊（构图元素多所致），因此配一个同源的简化标承担小尺寸。
+主标是「蛇盘盾」，现行版本来自手绘稿 **v3.0**（4096px 源图，无水印），直接矢量化，
+不做形态学处理——v3 的鳞刺排列规整、有节奏，属于设计特征而非噪点。
+
+> 历史：v2.0 的鳞刺杂乱，曾用「开运算 R=4 + 闭运算 Rc=2」去刺与填缝。
+> 同一套参数用在 v3 上反而更糟（身体边缘出现锯齿、蛇头变胖），所以 v3 保留原样。
+> 处理脚本与对照图仍留在 `vector/`，供以后需要"更硬朗"的版本时取用。
+
+**全部尺寸统一使用主标**（含 favicon、客户端图标）——按"全站同一标识"的要求，
+不再另设简化符号。代价是 16-32px 下细节会糊，但盾形与圆形主体的轮廓仍成立。
 
 | 用途 | 用哪个 | 尺寸范围 |
 |---|---|---|
-| 官网首屏、README 横幅、印刷、包装 | `logo-primary-*.png`（蛇盘盾，去刺版） | ≥ 128px |
-| 超大印刷、需要手绘颗粒感时 | `logo-raw-1024.png`（保留鳞刺） | ≥ 512px |
-| 导航栏、favicon、应用图标、托盘 | `out/icon-*.png`（盾 + 钥匙孔） | 16–96px |
+| 官网首屏、README 横幅、印刷、包装 | `logo-primary-*.png` | ≥ 128px |
+| 导航栏、favicon、应用图标、托盘 | `icon-16/32/48.png`、`icon.ico`、`favicon.ico` | 16–256px |
 | 单色印刷、烫金、深底反白 | `logo-mono-dark/light-*.png` | 按需 |
 
-两者共享同一品牌红与「盾」这一母题，视觉上属于同一家族。
+品牌红 `#e8556a`，透明底；深色底用 `logo-mono-light`。
 
 ## 文件
 
@@ -33,10 +38,15 @@ brand/
 └── vector/                  主标的矢量化工程
     ├── src-v2.png           手绘原稿（唯一来源，勿改）
     ├── trace.js             位图 → SVG（potrace）
-    ├── clean.js             去鳞刺（形态学开运算），输出 v2-clean-rN.svg
+    ├── make_ico.js          SVG → .ico / favicon（自写 ICO 打包，无第三方依赖）
+    ├── clean.js             去鳞刺（开运算），输出 v2-clean-rN.svg
+    ├── close.js             去鳞刺 + 填细缝（开 + 闭），输出 v2-close-rN.svg
+    ├── tune.js              调描摹曲线参数（实测无效，留作记录）
     ├── export.js            SVG → 多尺寸 PNG（resvg）
-    ├── v2-trace.svg         未去刺的矢量源
-    ├── v2-clean-r4.svg      主标矢量源（当前采用）
+    ├── v2-trace.svg         未处理的矢量源
+    ├── v3-trace.svg         主标矢量源（v3.0 原样，当前采用）
+    ├── src-v3.png           手绘稿 v3.0（4096px 母版）
+    ├── v2-main.svg          v2.0 的处理结果（历史版本）
     └── compare.png          原稿与重构的对照图
 ```
 
@@ -44,9 +54,9 @@ brand/
 
 ```bash
 cd brand/vector && npm install        # 首次
-node trace.js                          # 原稿 → v2-trace.svg
-node clean.js 4                        # 去鳞刺 → v2-clean-r4.svg
-node export.js                         # → out/logo-primary-*.png
+node trace.js                          # 原稿 → v3-trace.svg
+node export.js                         # → out/logo-primary-*.png（含单色版）
+node make_ico.js                       # → out/icon.ico / favicon.ico / icon-*.png
 cd .. && python make_icons.py          # 简化标与 ico
 ```
 
@@ -65,7 +75,7 @@ cd .. && python make_icons.py          # 简化标与 ico
 
 **底色**：主标为透明底，可置于米白 `#f5f2e9`、白、或品牌红上；深色底用 `logo-mono-light`。
 
-## 已知取舍
+## 已知取舍（v3.0）
 
 鳞刺已按 R=4 去除，卷草纹保留。实测：去刺改善的是大尺寸观感（不易显碎），
 **并不改善小尺寸**——64px 下四档（原版 / R3 / R4 / R6）几乎无差别。

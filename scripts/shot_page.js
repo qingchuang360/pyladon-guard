@@ -5,6 +5,7 @@ const { spawn } = require("child_process");
 const fs = require("fs");
 const http = require("http");
 const path = require("path");
+const os = require("os");
 
 const CHROME = "C:/Users/iwush/AppData/Local/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-win64/chrome-headless-shell.exe";
 const [url, out, sel, wArg, hArg, clickSel] = process.argv.slice(2);
@@ -18,7 +19,7 @@ const getJSON = (u) => new Promise((res, rej) => {
 });
 
 (async () => {
-  const udd = path.join(path.dirname(out), ".chrome-profile2");
+  const udd = path.join(os.tmpdir(), "pyladon-shot-profile");
   const child = spawn(CHROME, [`--remote-debugging-port=${PORT}`,
     `--user-data-dir=${udd}`, `--window-size=${W},${H}`,
     "--hide-scrollbars", "--no-first-run", "--disable-gpu", url], { stdio: "ignore" });

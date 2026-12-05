@@ -29,3 +29,5 @@ docs/screenshots/**/.chrome-profile*
 docs/screenshots/**/.cp/
 brand/vector/node_modules/
 brand/vector/package-lock.json
+**/.chrome-profile*/
+**/.cp/

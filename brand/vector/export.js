@@ -10,8 +10,8 @@ const fs = require("fs");
 const path = require("path");
 const { Resvg } = require("@resvg/resvg-js");
 
-// 主标采用 R=4 去鳞刺版本（用户选定）；带鳞刺的原版作为印刷大图保留
-const SRC = path.join(__dirname, "v2-clean-r4.svg");
+// 主标：v3 手绘稿直接矢量化（其鳞刺规整，属设计特征，不再做形态学处理）
+const SRC = path.join(__dirname, "v3-trace.svg");
 const OUT = path.join(__dirname, "..", "out");
 
 const svg = fs.readFileSync(SRC, "utf8");
